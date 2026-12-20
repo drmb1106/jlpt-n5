@@ -31,7 +31,6 @@ export function storyView(el, id) {
   if (!st || !available().includes(st)) { location.replace('#/story'); return; }
   const set = S().settings;
   const showKana = () => set.furigana !== false;
-  const zhOpen = new Set();
   let playing = -1, playAll = false, run = 0, panel = null, rec = null, media = null, clipURL = null, timer = null, card = null;
 
   // ---------- 畫面 ----------
@@ -40,15 +39,14 @@ export function storyView(el, id) {
     el.innerHTML = `<div class="story">
       <div class="story-bar"><button class="close-btn" data-back aria-label="回首頁">×</button><span class="grow"></span>
         <button class="chip ${showKana() ? 'pink' : ''}" data-kana aria-pressed="${showKana()}">假名</button>
-        <button class="chip ${zhOpen.size === st.s.length ? 'pink' : ''}" data-zhall aria-pressed="${zhOpen.size === st.s.length}">中文</button>
         <button class="chip" data-rate aria-label="切換語速">${set.rate < 1 ? '慢速' : '正常速'}</button></div>
       <div class="story-pic">${sceneSVG(st.scene)}<span class="badge-n5">${fmtMD(st.date)}・${esc(st.tag)}</span>${isDone(id) ? '<span class="read-stamp" lang="ja">読めた</span>' : ''}</div>
       <h1 class="story-zh">${esc(st.zh)}</h1><div class="story-ja" lang="ja">${esc(st.ja)}</div>
       <p class="small faint center" style="margin:8px 0 4px">手指在字上左右滑動，就會出現字卡</p>
       <div class="sents">${st.s.map((s, i) => `<section class="sent ${playing === i ? 'on' : ''} ${p.sents[i] ? 'ok' : ''}" data-i="${i}">
         <div class="words" lang="ja">${s.t.map((t, k) => t.m ? `<span class="w" data-t="${i}:${k}">${showKana() ? ruby(t.w, t.r) : esc(t.w)}</span>` : `<span>${esc(t.w)}</span>`).join('')}</div>
-        ${zhOpen.has(i) ? `<div class="zh">${esc(s.zh)}</div>` : ''}
-        <div class="acts"><button data-play="${i}">${ICON.speaker}<span>聽</span></button><button data-zh="${i}"><b>中</b><span>${zhOpen.has(i) ? '收起' : '翻譯'}</span></button>
+        <div class="zh">${esc(s.zh)}</div>
+        <div class="acts"><button data-play="${i}">${ICON.speaker}<span>聽</span></button>
           <button class="mic ${p.sents[i] ? 'done' : ''}" data-mic="${i}">${MIC}<span>${p.sents[i] ? '唸過了 ✓' : '換我唸'}</span></button></div>
         ${panel?.i === i ? panelHTML() : ''}</section>`).join('')}</div>
       ${st.src ? `<p class="tiny faint" style="margin-top:14px">依新聞自行改寫成 N5 程度。資料來源：<a href="${esc(st.url)}" target="_blank" rel="noopener">${esc(st.src)}</a></p>` : ''}
@@ -202,9 +200,7 @@ export function storyView(el, id) {
     const d = b.dataset;
     if ('back' in d) { location.hash = '#/home'; return; }
     if ('kana' in d) { set.furigana = !showKana(); save(); mark(); return; }
-    if ('zhall' in d) { if (zhOpen.size === st.s.length) zhOpen.clear(); else st.s.forEach((_, i) => zhOpen.add(i)); mark(); return; }
     if ('rate' in d) { set.rate = set.rate < 1 ? 1 : 0.7; save(); mark(); return; }
-    if ('zh' in d) { const i = +d.zh; zhOpen.has(i) ? zhOpen.delete(i) : zhOpen.add(i); mark(); return; }
     if ('play' in d) { if (panel?.st !== 'check') { quiet(); panel = null; } if (playing === +d.play && !playAll) { halt(); mark(); } else play(+d.play); return; }
     if ('all' in d) { if (playAll) { halt(); mark(); } else { quiet(); panel = null; play(0, true); } return; }
     if ('mic' in d) { readAloud(+d.mic); return; }

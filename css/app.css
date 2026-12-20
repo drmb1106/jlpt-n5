@@ -340,7 +340,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 .w{border-radius:6px;padding:3px 1px;white-space:nowrap}
 .w.sel{background:var(--primary);color:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .w.sel rt{color:#fff}
-.sent .zh{font-size:14px;color:var(--text-2);margin:2px 0 4px}
+.sent .zh{font-size:15px;line-height:1.6;color:var(--text-2);margin:0 0 6px}
 .acts{display:flex;gap:8px;margin-top:6px}
 .acts button{min-height:44px;padding:0 13px;border-radius:999px;background:var(--bg-pink);color:var(--text-2);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .acts svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
