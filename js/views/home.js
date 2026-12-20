@@ -4,6 +4,8 @@ import { D } from '../data.js';
 import { todayPlan, forecast, progress, streak } from '../plan.js';
 import { dueKeys, level } from '../srs.js';
 import { esc, todayKey, diffDays, fmtDate, parseKey } from '../util.js';
+import { todayStory, isDone, prog as storyProg } from '../stories.js';
+import { sceneSVG } from '../scenes.js';
 import { bar, sayBtn, bindSay, FUJI_SVG } from '../ui.js';
 
 const CHEER = ['今天也一起前進一小步吧！', '每天一點點，累積起來就很可觀。', '先從複習開始，記憶會更牢固。', '慢慢來也沒關係，重要的是不中斷。', '考試那天的你，會感謝今天的自己。', '學過的東西，複習一次就更熟一些。'];
@@ -41,10 +43,18 @@ export function home(el) {
   const doneN = plan.tasks.filter(x => d.done[x.id]).length;
   const allDone = doneN === plan.tasks.length;
 
+  const st = todayStory(), sDone = isDone(st.id), sN = Object.keys(storyProg(st.id).sents).length;
   el.innerHTML = `
   <div class="hello"><div class="jp" lang="ja">${greet}</div><div class="zh">${cheer}</div></div>
 
-  <section class="count-card" style="margin-top:8px">
+  <a class="story-hero" href="#/story/${st.id}">
+    <div class="pic">${sceneSVG(st.scene)}<span class="badge-n5">${st.date === t ? '今天的短篇' : '短篇'}・${esc(st.tag)}</span>${sDone ? '<span class="read-stamp" lang="ja">読めた</span>' : ''}</div>
+    <div class="cap"><div class="zh">${esc(st.zh)}</div><div class="ja" lang="ja">${esc(st.ja)}</div></div>
+    <div class="go">${sDone ? '再讀一次' : sN ? `繼續讀（${sN}/${st.s.length} 句）` : '開始讀'}</div>
+  </a>
+  <p class="center small" style="margin:10px 0 18px"><a href="#/story">看過去的短篇 ›</a></p>
+
+  <section class="count-card">
     ${FUJI_SVG}
     <div class="lbl">距離 JLPT N5 考試</div>
     <div class="days">${daysLeft}<small>天</small></div>

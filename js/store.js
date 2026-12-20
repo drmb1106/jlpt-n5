@@ -16,6 +16,8 @@ const fresh = () => ({
   favorites: {},          // key -> 收藏日期
   daily: {},              // YYYY-MM-DD -> {sec, done:{}, plan, learned, reviewed, answered, correct}
   quizLog: [],            // 測驗紀錄
+  stories: {},            // 每日短篇 日期 -> {sents:{句序:1}, done:日期}
+  mywords: {},            // 從短篇加入、單字庫沒有的字
   practice: {},           // 閱讀／聽力題組 id -> 完成日期
   settings: { rate: 1, voiceURI: '', autoplay: true },
 });

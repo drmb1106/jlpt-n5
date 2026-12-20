@@ -1,6 +1,7 @@
+import { S } from './store.js';
 // 教材資料：從 data/<level>/*.json 載入並建立索引
 export const D = {};
-const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily'];
+const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily', 'stories'];
 
 export async function loadData(level = 'n5') {
   const res = await Promise.all(FILES.map(f =>
@@ -39,5 +40,5 @@ function buildIndex() {
   D.grammarList.forEach(g => D.items.set(g.key, g));
 }
 
-export const item = key => D.items.get(key);
+export const item = key => D.items.get(key) || S().mywords[key];
 export const TYPE_NAME = { kana: '假名', vocab: '單字', kanji: '漢字', grammar: '文法' };

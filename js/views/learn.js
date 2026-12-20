@@ -6,6 +6,7 @@ import { speak } from '../tts.js';
 import { esc, pct, todayKey } from '../util.js';
 import { bar, sayBtn, favBtn, bindSay, bindFav, modal, toast, petals } from '../ui.js';
 import { makeQuestions, grammarQs, readingQs, listeningQs } from '../quizgen.js';
+import { available, isDone } from '../stories.js';
 import { runCards, runQuiz, resultHTML, logQuiz } from './runners.js';
 
 const back = (href, label = '返回') => `<a class="back-btn" href="${href}">${label}</a>`;
@@ -15,7 +16,9 @@ const restore = fn => () => fn();
 export function learnHub(el) {
   const g = D.grammarList, gDone = g.filter(x => S().grammar[x.id]).length;
   const rDone = D.reading.filter(r => S().practice[r.id]).length, lDone = D.listening.filter(r => S().practice[r.id]).length;
+  const sAll = available(), sDone = sAll.filter(s => isDone(s.id)).length;
   const cards = [
+    ['story', '短', '每日短篇', '時事小短文・聽、查、唸', pct(sDone, sAll.length), 'var(--primary)'],
     ['kana', 'あア', '五十音', '平假名・片假名・濁音・拗音', learnedPct(D.kanaList), 'var(--red)'],
     ['vocab', '語', '單字', `${D.vocabList.length} 個 N5 單字`, learnedPct(D.vocabList), 'var(--fuji)'],
     ['kanji', '漢', '漢字', `${D.kanjiList.length} 個 N5 漢字`, learnedPct(D.kanjiList), '#B98714'],
@@ -24,7 +27,7 @@ export function learnHub(el) {
     ['listening', '聴', '聽力', `${D.listening.length} 段對話`, pct(lDone, D.listening.length), 'var(--primary)'],
   ];
   el.innerHTML = `<div class="page-head"><h1>學習</h1></div>
-    <div class="hub">${cards.map(([id, big, nm, ds, p, c]) => `<a href="#/learn/${id}"><div class="big" lang="ja" style="color:${c}">${big}</div><div class="nm">${nm}</div><div class="ds">${ds}</div>${bar(p, 'thin')}<div class="tiny faint" style="margin-top:4px">已學 ${p}%</div></a>`).join('')}</div>
+    <div class="hub">${cards.map(([id, big, nm, ds, p, c]) => `<a href="#/${id === 'story' ? 'story' : `learn/${id}`}"><div class="big" lang="ja" style="color:${c}">${big}</div><div class="nm">${nm}</div><div class="ds">${ds}</div>${bar(p, 'thin')}<div class="tiny faint" style="margin-top:4px">已學 ${p}%</div></a>`).join('')}</div>
     <p class="small faint" style="margin-top:16px">每天的進度會自動排在首頁的「今日任務」。這裡可以自由瀏覽、預習或加強。</p>`;
 }
 

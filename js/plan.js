@@ -8,6 +8,8 @@ import { dueKeys, isLearned } from './srs.js';
 // 每一項大約花幾分鐘（用來換算每日份量）
 export const COST = { review: 0.35, kana: 0.6, vocab: 1.0, kanji: 1.6, grammar: 7, practice: 5, quiz: 3 };
 
+const PLAN_V = 2; // 排程規則改變時加 1，當天的計畫會重新排
+
 export const EXAM_OPTIONS = [
   { date: '2026-12-06', name: '2026 年 12 月' },
   { date: '2027-07-04', name: '2027 年 7 月' },
@@ -32,7 +34,7 @@ function bufferDays(daysLeft) { return Math.min(14, Math.floor(daysLeft * 0.15))
 export function todayPlan(force = false) {
   const t = todayKey();
   const d = day(t);
-  if (d.plan && !force) return d.plan;
+  if (d.plan?.v === PLAN_V && !force) return d.plan;
   const p = S().profile;
   const daysLeft = Math.max(0, diffDays(t, p.examDate));
   const studyDays = Math.max(1, daysLeft - bufferDays(daysLeft));
@@ -53,7 +55,8 @@ export function todayPlan(force = false) {
     const total = Math.max(14, diffDays(p.startDate, p.examDate));
     const kanaEnd = addDays(p.startDate, clamp(Math.round(total * 0.1), 7, 21));
     const even = Math.ceil(rem.kana.length / Math.max(1, diffDays(t, kanaEnd)));
-    q.kana = Math.min(rem.kana.length, Math.max(5, even, Math.min(12, Math.floor(room / COST.kana))));
+    // 進度落後時也不一次補完，每天最多 15 個
+    q.kana = Math.min(rem.kana.length, 15, Math.max(5, even, Math.min(12, Math.floor(room / COST.kana))));
     room -= q.kana * COST.kana;
   }
   if (hira && room > 0) {
@@ -97,7 +100,7 @@ export function todayPlan(force = false) {
   tasks.push({ id: 'quiz' });
 
   const minutes = Math.round(reviewN * COST.review + q.kana * COST.kana + q.vocab * COST.vocab + q.kanji * COST.kanji + q.grammar * COST.grammar + (practice ? COST.practice : 0) + COST.quiz);
-  d.plan = { date: t, tasks, minutes };
+  d.plan = { v: PLAN_V, date: t, tasks, minutes };
   save();
   return d.plan;
 }

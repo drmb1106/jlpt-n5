@@ -1,10 +1,10 @@
 // 離線快取：App 本體與教材先存起來，沒有網路也能學習
-const VERSION = 'n5-v1.1.0';
+const VERSION = 'n5-v2.0.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/main.js', './js/util.js', './js/store.js', './js/srs.js', './js/tts.js', './js/ui.js', './js/data.js', './js/plan.js', './js/quizgen.js',
-  './js/views/runners.js', './js/views/home.js', './js/views/session.js', './js/views/learn.js', './js/views/review.js', './js/views/quiz.js', './js/views/me.js', './js/views/onboarding.js',
-  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json',
+  './js/main.js', './js/util.js', './js/store.js', './js/srs.js', './js/tts.js', './js/ui.js', './js/data.js', './js/stories.js', './js/scenes.js', './js/plan.js', './js/quizgen.js',
+  './js/views/runners.js', './js/views/home.js', './js/views/session.js', './js/views/learn.js', './js/views/review.js', './js/views/quiz.js', './js/views/me.js', './js/views/onboarding.js', './js/views/story.js',
+  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json', './data/n5/stories.json',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png',
 ];
 const STROKES = 'n5-strokes';
@@ -41,6 +41,15 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return res; })
       .catch(() => caches.match('./index.html')));
+    return;
+  }
+  // 每日短篇：先試網路（才會有新文章），3 秒內沒回應就用快取
+  if (url.pathname.endsWith('/stories.json')) {
+    e.respondWith(caches.open(VERSION).then(async c => {
+      const net = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) c.put(req, res.clone()); return res.ok ? res : null; }).catch(() => null);
+      const fast = await Promise.race([net, new Promise(r => setTimeout(() => r(null), 3000))]);
+      return fast || await c.match(req, { ignoreSearch: true }) || await net || Response.error();
+    }));
     return;
   }
   // 其他檔案：先用快取，背景更新

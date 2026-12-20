@@ -4,7 +4,7 @@ import { D } from '../data.js';
 import { level } from '../srs.js';
 import { replan, forecast, streak, EXAM_OPTIONS } from '../plan.js';
 import { QTYPES } from '../quizgen.js';
-import { voices, hasJa, supported, speak, onVoices, voicesReady } from '../tts.js';
+import { currentVoice, voices, hasJa, supported, speak, onVoices, voicesReady } from '../tts.js';
 import { esc, todayKey, addDays, keyOf, parseKey, fmtDate, fmtMD, weekday, pct, fmtMin, diffDays } from '../util.js';
 import { bar, toast, confirmBox } from '../ui.js';
 
@@ -43,7 +43,7 @@ export function meView(el) {
   <div class="card">${acc.length ? `<table class="tbl">${acc.map(a => `<tr><td>${QTYPES[a.k]?.name || a.k}</td><td class="num faint">${a.n} 題</td><td class="num"><b style="color:${a.p >= 70 ? 'var(--matcha)' : 'var(--red)'}">${a.p}%</b></td></tr>`).join('')}</table>
     ${acc[0].p < 70 ? `<div class="notice red" style="margin-top:10px">最需要加強：<b>${QTYPES[acc[0].k]?.name}</b>（正確率 ${acc[0].p}%）。建議到「測驗」做這類題目，或到「錯題筆記」重練。</div>` : '<div class="notice green" style="margin-top:10px">各題型都在 70% 以上，保持下去！</div>'}`
     : '<p class="small faint">做過測驗之後，這裡會顯示各題型的正確率。</p>'}
-    ${weakItems.length ? `<h3 style="font-size:14px;margin-top:14px">常忘記的內容</h3><div class="row wrap" style="margin-top:6px">${weakItems.map(([k, v]) => { const it = D.items.get(k); if (!it) return ''; const label = it.w || it.k || it.t || it.kana; return `<span class="chip red" lang="ja">${esc(label)} ×${v.lapses}</span>`; }).join('')}</div>` : ''}</div>
+    ${weakItems.length ? `<h3 style="font-size:14px;margin-top:14px">常忘記的內容</h3><div class="row wrap" style="margin-top:6px">${weakItems.map(([k, v]) => { const it = D.items.get(k) || s.mywords[k]; if (!it) return ''; const label = it.w || it.k || it.t || it.kana; return `<span class="chip red" lang="ja">${esc(label)} ×${v.lapses}</span>`; }).join('')}</div>` : ''}</div>
 
   <h2 class="sec">學習目標</h2>
   <div class="card">
@@ -132,7 +132,7 @@ function renderVoice(box) {
   if (!supported()) { box.innerHTML = '<div class="notice red">這個瀏覽器不支援語音播放。請改用 iPhone 的 Safari 或電腦版 Chrome／Safari。</div>'; return; }
   const vs = voices();
   box.innerHTML = `${voicesReady() && !hasJa() ? `<div class="notice" style="margin-bottom:12px">這台裝置沒有日語語音。<br>iPhone／iPad：設定 › 輔助使用 › 朗讀內容 › 聲音 › 日文，下載任一日文聲音後重新開啟 App。<br>Mac：系統設定 › 輔助使用 › 朗讀內容 › 系統聲音 › 管理聲音，加入日文聲音。</div>` : ''}
-    ${vs.length > 1 ? `<label class="field" style="margin-top:0"><span>聲音</span><select class="input" id="voiceSel">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : vs.length ? `<p class="small muted">目前聲音：${esc(vs[0].name)}</p>` : ''}
+    ${vs.length > 1 ? `<label class="field" style="margin-top:0"><span>聲音</span><select class="input" id="voiceSel">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v === currentVoice() ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : vs.length ? `<p class="small muted">目前聲音：${esc(vs[0].name)}</p>` : ''}
     <label class="field"><span>語速：<b id="rateV">${s.rate.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.2" step="0.1" value="${s.rate}" id="rate"></label>
     <label class="row small" style="margin-top:12px"><input type="checkbox" id="auto" ${s.autoplay ? 'checked' : ''}> 記憶卡翻面時自動播放發音</label>
     <button class="btn soft block" style="margin-top:12px" id="testVoice">試聽：はじめまして。どうぞ よろしく おねがいします。</button>`;

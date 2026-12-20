@@ -19,6 +19,7 @@ export function faces(it) {
     front: `<div class="huge ${sizeCls(it.w)}" lang="ja">${esc(it.w)}</div>${it.note ? '<div class="pos"><span class="chip red">同形異義</span></div>' : ''}`,
     back: `<div class="huge sm" lang="ja">${esc(it.w)}</div>${it.w !== it.r ? `<div class="rd" lang="ja">${esc(it.r)}</div>` : ''}
       <div class="mn">${esc(it.m)}</div><div class="pos"><span class="chip">${esc(it.pos)}</span></div>
+      ${it.tip ? `<div class="small muted" style="margin-top:8px">${esc(it.tip)}</div>` : ''}
       ${it.note ? `<div class="warn">⚠ ${esc(it.note)}</div>` : ''}
       ${it.ex ? `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(it.ex)}</div><div class="z">${esc(it.exm)}</div></div>${sayBtn(it.ex)}</div></div>` : ''}`,
   };

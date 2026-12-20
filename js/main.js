@@ -1,7 +1,7 @@
 // 進入點：載入資料、路由、底部導覽、學習時間、離線快取
 import { load, S, save, day } from './store.js';
 import { loadData } from './data.js';
-import { initTTS } from './tts.js';
+import { initTTS, stop } from './tts.js';
 import { ICON, toast } from './ui.js';
 import { todayKey } from './util.js';
 import { home } from './views/home.js';
@@ -10,6 +10,7 @@ import { learnHub, kanaView, vocabCats, vocabList, kanjiView, grammarList, gramm
 import { reviewView, wrongView, favView } from './views/review.js';
 import { quizView } from './views/quiz.js';
 import { meView } from './views/me.js';
+import { storyView, storyList } from './views/story.js';
 import { onboarding } from './views/onboarding.js';
 
 const view = document.getElementById('view');
@@ -24,6 +25,8 @@ const TABS = [
 const ROUTES = [
   [/^home$/, home],
   [/^today$/, session],
+  [/^story$/, storyList],
+  [/^story\/([\d-]+)$/, storyView],
   [/^learn$/, learnHub],
   [/^learn\/kana$/, kanaView],
   [/^learn\/vocab$/, vocabCats],
@@ -56,10 +59,11 @@ function route() {
   for (const [re, fn] of ROUTES) { const m = path.match(re); if (m) { handler = fn; params = m.slice(1); break; } }
   if (!handler) { location.replace('#/home'); return; }
   const tab = path.split('/')[0];
-  const hideBar = path === 'onboarding' || path === 'today';
+  const hideBar = path === 'onboarding' || path === 'today' || path.startsWith('story/');
   document.body.classList.toggle('no-tabbar', hideBar);
-  renderTabbar(TABS.some(t => t.id === tab) ? tab : '');
+  renderTabbar(TABS.some(t => t.id === tab) ? tab : tab === 'story' ? 'home' : '');
   view.onclick = null;
+  stop();
   window.scrollTo(0, 0);
   try { handler(view, ...params); }
   catch (e) { console.error(e); view.innerHTML = `<div class="card" style="margin-top:30px">畫面發生錯誤：${e.message}<br><a href="#/home">回到首頁</a></div>`; }
@@ -102,6 +106,7 @@ function registerSW() {
 }
 
 async function boot() {
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
   load();
   initTTS();
   try { await loadData('n5'); }
