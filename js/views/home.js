@@ -6,7 +6,7 @@ import { dueKeys, level } from '../srs.js';
 import { esc, todayKey, diffDays, fmtDate, parseKey } from '../util.js';
 import { todayStory, isDone, prog as storyProg } from '../stories.js';
 import { sceneSVG } from '../scenes.js';
-import { bar, sayBtn, bindSay, FUJI_SVG } from '../ui.js';
+import { sentRoma, bar, sayBtn, bindSay, FUJI_SVG } from '../ui.js';
 
 const CHEER = ['今天也一起前進一小步吧！', '每天一點點，累積起來就很可觀。', '先從複習開始，記憶會更牢固。', '慢慢來也沒關係，重要的是不中斷。', '考試那天的你，會感謝今天的自己。', '學過的東西，複習一次就更熟一些。'];
 
@@ -94,7 +94,7 @@ export function home(el) {
     </div></div></div>
 
   <h2 class="sec">每日一句</h2>
-  <div class="phrase"><div class="grow"><div class="j" lang="ja">${esc(phrase.j)}</div><div class="r" lang="ja">${esc(phrase.r)}</div><div class="z">${esc(phrase.z)}</div></div>${sayBtn(phrase.j)}</div>
+  <div class="phrase"><div class="grow"><div class="j" lang="ja">${esc(phrase.j)}</div><div class="r" lang="ja">${esc(phrase.r)}</div>${sentRoma(phrase.j)}<div class="z">${esc(phrase.z)}</div></div>${sayBtn(phrase.j)}</div>
   `;
   el.onclick = e => {
     const a = e.target.closest('[data-start]');

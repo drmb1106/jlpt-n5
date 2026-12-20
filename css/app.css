@@ -368,3 +368,15 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 .wcard .foot button{background:var(--primary);color:#fff;font-weight:700}
 .wcard .foot button[disabled]{background:var(--matcha-soft);color:#44683A}
 .acts,.story-bar,.story-foot,.wcard .foot{-webkit-user-select:none;user-select:none}
+
+/* ===== 羅馬拼音 ===== */
+.roma{font-family:var(--font);font-size:13px;line-height:1.5;color:#A34368;letter-spacing:.01em;font-weight:500}
+.fc .rd+.roma,.fc .huge+.roma{font-size:16px}
+.li .roma{font-size:12px}
+.words.has-roma{line-height:1.2;display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:8px}
+.has-roma .w{display:inline-flex;flex-direction:column;align-items:center;padding:2px 3px}
+.has-roma .jp{line-height:1.75}
+.has-roma .ro{font-family:var(--font);font-size:13px;line-height:1.35;color:#A34368;font-weight:500;letter-spacing:0}
+.has-roma .w.sel .ro{color:#fff}
+.has-roma .pu{align-self:flex-end;line-height:1.75;margin-bottom:calc(13px*1.35 + 2px)}
+.wcard .roma{font-size:15px;margin-top:-4px}

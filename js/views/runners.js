@@ -4,7 +4,7 @@ import { S, save, day } from '../store.js';
 import { grade, previewInterval, lapse, isLearned, GRADES } from '../srs.js';
 import { speak, stop } from '../tts.js';
 import { esc, todayKey, pct } from '../util.js';
-import { bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
+import { wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
 import { QTYPES } from '../quizgen.js';
 
 const sizeCls = s => s.length <= 2 ? '' : s.length <= 4 ? 'md' : 'sm';
@@ -17,22 +17,22 @@ export function faces(it) {
   };
   if (it.type === 'vocab') return {
     front: `<div class="huge ${sizeCls(it.w)}" lang="ja">${esc(it.w)}</div>${it.note ? '<div class="pos"><span class="chip red">同形異義</span></div>' : ''}`,
-    back: `<div class="huge sm" lang="ja">${esc(it.w)}</div>${it.w !== it.r ? `<div class="rd" lang="ja">${esc(it.r)}</div>` : ''}
+    back: `<div class="huge sm" lang="ja">${esc(it.w)}</div>${it.w !== it.r ? `<div class="rd" lang="ja">${esc(it.r)}</div>` : ''}${wordRoma(it.r)}
       <div class="mn">${esc(it.m)}</div><div class="pos"><span class="chip">${esc(it.pos)}</span></div>
       ${it.tip ? `<div class="small muted" style="margin-top:8px">${esc(it.tip)}</div>` : ''}
       ${it.note ? `<div class="warn">⚠ ${esc(it.note)}</div>` : ''}
-      ${it.ex ? `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(it.ex)}</div><div class="z">${esc(it.exm)}</div></div>${sayBtn(it.ex)}</div></div>` : ''}`,
+      ${it.ex ? `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(it.ex)}</div>${sentRoma(it.ex)}<div class="z">${esc(it.exm)}</div></div>${sayBtn(it.ex)}</div></div>` : ''}`,
   };
   if (it.type === 'kanji') return {
     front: `<div class="huge" lang="ja">${esc(it.k)}</div>`,
     back: `<div class="huge sm" lang="ja">${esc(it.k)}</div><div class="mn">${esc(it.m)}</div>
       <dl class="kv"><dt>音讀</dt><dd>${esc(it.on.join('・') || '—')}</dd><dt>訓讀</dt><dd>${esc(it.kun.join('・') || '—')}</dd></dl>
-      <div class="ex">${it.words.slice(0, 3).map(w => `<div class="row" style="padding:3px 0"><span lang="ja" style="font-size:16px">${esc(w.w)}</span><span class="faint small" lang="ja">${esc(w.r)}</span><span class="small muted grow" style="text-align:right">${esc(w.m)}</span></div>`).join('')}</div>`,
+      <div class="ex">${it.words.slice(0, 3).map(w => `<div class="row" style="padding:3px 0"><span lang="ja" style="font-size:16px">${esc(w.w)}</span><span class="faint small" lang="ja" style="text-align:left">${esc(w.r)}${wordRoma(w.r)}</span><span class="small muted grow" style="text-align:right">${esc(w.m)}</span></div>`).join('')}</div>`,
   };
   return {
     front: `<div class="huge sm" lang="ja">${esc(it.t)}</div><div class="pos"><span class="chip purple">文法</span></div>`,
     back: `<div class="huge sm" lang="ja" style="font-size:26px">${esc(it.t)}</div><div class="mn">${esc(it.mean)}</div>
-      ${it.ex.slice(0, 2).map(e => `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div><div class="z">${esc(e.z)}</div></div>${sayBtn(e.j)}</div></div>`).join('')}`,
+      ${it.ex.slice(0, 2).map(e => `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div>${sentRoma(e.j)}<div class="z">${esc(e.z)}</div></div>${sayBtn(e.j)}</div></div>`).join('')}`,
   };
 }
 
@@ -174,7 +174,7 @@ export function runQuiz(el, sections, { mode = 'practice', title = '測驗', fro
       ${q.audio ? `<div class="player"><button class="play-btn" data-play aria-label="播放">${ICON.play}</button>
           <div class="grow"><div style="font-weight:700">播放音檔</div><div class="small faint">${q.situation ? esc(q.situation) : '可以重複播放'}</div></div>
           <button class="btn ghost sm" data-rate>${S().settings.rate < 1 ? '0.8×' : '1.0×'}</button></div>
-        ${(show || fromWrong) ? `<button class="btn soft sm" data-script style="margin-bottom:10px">${showScript ? '隱藏逐字稿' : '看逐字稿'}</button>${showScript ? `<div class="script">${q.audio.filter(l => l.s !== 'N').map(l => `${l.s === 'M' ? '男' : '女'}：${esc(l.t)}`).join('<br>')}</div>` : ''}` : ''}` : ''}
+        ${(show || fromWrong) ? `<button class="btn soft sm" data-script style="margin-bottom:10px">${showScript ? '隱藏逐字稿' : '看逐字稿'}</button>${showScript ? `<div class="script">${q.audio.filter(l => l.s !== 'N').map(l => `${l.s === 'M' ? '男' : '女'}：${esc(l.t)}${sentRoma(l.t)}`).join('<br>')}</div>` : ''}` : ''}` : ''}
       ${q.say && !q.audio ? `<div class="center" style="margin-bottom:-6px">${sayBtn(q.say)}</div>` : ''}
       <div class="q-stem" lang="ja">${q.stem}</div>
       <div class="opts">${q.opts.map((o, k) => `<button class="opt ${cls(k)}" data-pick="${k}" lang="ja"><span class="n">${k + 1}</span><span>${esc(o)}</span></button>`).join('')}</div>

@@ -56,6 +56,7 @@ python3 -m http.server 8000
 - 改完執行 `node tools/build-data.mjs`，會重新產生 JSON 並檢查格式。
 - 文法、閱讀、聽力、題庫直接編輯 `data/n5/` 裡的 JSON。
 - 每日短篇：在 `data/src/stories.txt` 加文章、`data/src/lexicon.txt` 補新詞，執行 `node tools/build-stories.mjs`（缺讀音或解釋會報錯）。只加文章時不用改 `sw.js` 版本。日期還沒到的文章不會顯示。
+- 例句的羅馬拼音：改過例句後執行 `python3 tools/build-readings.py`（需要 `fugashi`、`unidic-lite`），唸錯的寫在 `data/src/readings-fix.txt`。
 - 之後要擴充 N4 等級，新增 `data/n4/` 同樣結構的檔案即可（`loadData('n4')`）。
 
 ## 部署到 GitHub Pages
@@ -65,7 +66,7 @@ python3 -m http.server 8000
 3. Repository → **Settings → Pages** → Source 選 `Deploy from a branch`，Branch 選 `main`、資料夾 `/ (root)`，按 Save。
 4. 約 1–2 分鐘後網址會是 `https://<帳號>.github.io/<repo 名稱>/`。
 
-**更新程式後**：把 `sw.js` 最上面的 `VERSION` 改一個新號碼（例如 `n5-v1.0.1`），使用者下次開啟時會看到「有新版本」提示。
+**更新程式後**：把 `sw.js` 最上面的 `VERSION` 改一個新號碼（例如 `n5-v1.0.1`），使用者下次開啟時會自動換成新版。
 
 > 學習紀錄只存在使用者的裝置上，不會上傳到 GitHub。不要把個人備份檔（`n5-backup-*.json`）或任何金鑰放進 repository。
 

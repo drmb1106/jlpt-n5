@@ -1,7 +1,7 @@
 import { S } from './store.js';
 // 教材資料：從 data/<level>/*.json 載入並建立索引
 export const D = {};
-const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily', 'stories'];
+const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily', 'stories', 'readings'];
 
 export async function loadData(level = 'n5') {
   const res = await Promise.all(FILES.map(f =>

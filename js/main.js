@@ -88,21 +88,17 @@ function registerSW() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   // 本機開發時預設不啟用快取（網址加 ?sw=1 可測試離線）
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]sw=1/.test(location.search)) return;
+  // 有新版就自動換：在首頁等畫面直接重新整理；讀到一半就等離開那一頁再換
+  const had = !!navigator.serviceWorker.controller;
+  let pending = false;
+  const busy = () => !/^#\/(home|learn|review|quiz|me|story)?$/.test(location.hash || '#/') || !!document.querySelector('.runner-head');
+  const apply = () => { try { sessionStorage.setItem('n5-updated', '1'); } catch (e) { /* ignore */ } location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || pending) return; pending = true; if (!busy()) apply(); });
+  addEventListener('hashchange', () => { if (pending && !busy()) apply(); });
   navigator.serviceWorker.register('sw.js').then(reg => {
-    reg.addEventListener('updatefound', () => {
-      const nw = reg.installing;
-      nw?.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          const t = document.createElement('button');
-          t.className = 'toast'; t.textContent = '有新版本，點這裡更新';
-          t.onclick = () => { nw.postMessage('skipWaiting'); };
-          document.getElementById('toast-root').appendChild(t);
-        }
-      });
-    });
+    let last = Date.now();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 6e5) { last = Date.now(); reg.update().catch(() => {}); } });
   }).catch(() => {});
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
 }
 
 async function boot() {
@@ -117,6 +113,7 @@ async function boot() {
   addEventListener('hashchange', route);
   route();
   registerSW();
+  try { if (sessionStorage.getItem('n5-updated')) { sessionStorage.removeItem('n5-updated'); toast('已更新到最新版 🌸'); } } catch (e) { /* ignore */ }
   if (!navigator.onLine) toast('目前離線，使用已下載的教材');
 }
 boot();

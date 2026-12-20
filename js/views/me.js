@@ -6,7 +6,7 @@ import { replan, forecast, streak, EXAM_OPTIONS } from '../plan.js';
 import { QTYPES } from '../quizgen.js';
 import { currentVoice, voices, hasJa, supported, speak, onVoices, voicesReady } from '../tts.js';
 import { esc, todayKey, addDays, keyOf, parseKey, fmtDate, fmtMD, weekday, pct, fmtMin, diffDays } from '../util.js';
-import { bar, toast, confirmBox } from '../ui.js';
+import { romaOn, bar, toast, confirmBox } from '../ui.js';
 
 let calMonth = null;
 
@@ -57,7 +57,7 @@ export function meView(el) {
     <p class="tiny faint" style="margin-top:8px">考試日期請以 JLPT 台灣主辦單位（LTTC 語言訓練測驗中心）公告為準。</p>
   </div>
 
-  <h2 class="sec">語音設定</h2>
+  <h2 class="sec">語音與拼音</h2>
   <div class="card" id="voicecard"></div>
 
   <h2 class="sec">資料備份</h2>
@@ -77,10 +77,12 @@ export function meView(el) {
   <div class="card prose small">
     <p>本 App 的測驗與模擬考題目均為<b>自編練習題</b>，依照 JLPT N5 題型設計，並非官方考古題。官方說明與範例題請見 <a href="https://www.jlpt.jp/tw/" target="_blank" rel="noopener">JLPT 官方網站</a>。</p>
     <p>漢字筆順資料：KanjiVG（Ulrich Apel，CC BY-SA 3.0）。</p>
+    <p>App 版本：<b id="appver">—</b></p>
     <p>教材：${D.kanaList.length} 個假名、${D.vocabList.length} 個單字、${D.kanjiList.length} 個漢字、${D.grammarList.length} 課文法、${D.reading.length} 篇閱讀、${D.listening.length} 段聽力。</p>
   </div>`;
 
   renderVoice(el.querySelector('#voicecard'));
+  globalThis.caches?.keys().then(k => { const v = k.filter(x => /^n5-v/.test(x)).sort().pop(); const b = document.getElementById('appver'); if (b && v) b.textContent = v.slice(4); }).catch(() => {});
   const off = onVoices(() => { const c = document.getElementById('voicecard'); if (c) renderVoice(c); else off(); });
 
   el.querySelector('#exam').onchange = e => { el.querySelector('#examCustom').style.display = e.target.value === 'custom' ? '' : 'none'; };
@@ -135,9 +137,11 @@ function renderVoice(box) {
     ${vs.length > 1 ? `<label class="field" style="margin-top:0"><span>聲音</span><select class="input" id="voiceSel">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v === currentVoice() ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : vs.length ? `<p class="small muted">目前聲音：${esc(vs[0].name)}</p>` : ''}
     <label class="field"><span>語速：<b id="rateV">${s.rate.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.2" step="0.1" value="${s.rate}" id="rate"></label>
     <label class="row small" style="margin-top:12px"><input type="checkbox" id="auto" ${s.autoplay ? 'checked' : ''}> 記憶卡翻面時自動播放發音</label>
+    <label class="row small" style="margin-top:12px"><input type="checkbox" id="roma" ${romaOn() ? 'checked' : ''}> 在日文下面顯示羅馬拼音</label>
     <button class="btn soft block" style="margin-top:12px" id="testVoice">試聽：はじめまして。どうぞ よろしく おねがいします。</button>`;
   box.querySelector('#voiceSel')?.addEventListener('change', e => { s.voiceURI = e.target.value; save(); });
   box.querySelector('#rate').oninput = e => { s.rate = +e.target.value; box.querySelector('#rateV').textContent = s.rate.toFixed(1) + '×'; save(); };
+  box.querySelector('#roma').onchange = e => { s.romaji = e.target.checked; save(); };
   box.querySelector('#auto').onchange = e => { s.autoplay = e.target.checked; save(); };
   box.querySelector('#testVoice').onclick = () => speak('はじめまして。どうぞ よろしく おねがいします。');
 }

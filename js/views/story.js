@@ -3,7 +3,8 @@ import { S, save } from '../store.js';
 import { D } from '../data.js';
 import { esc, fmtMD, weekday } from '../util.js';
 import { speak, stop, supported, hasJa, voicesReady } from '../tts.js';
-import { ICON, toast, petals } from '../ui.js';
+import { ICON, toast, petals, romaOn } from '../ui.js';
+import { romaji, particle } from '../romaji.js';
 import { sceneSVG } from '../scenes.js';
 import { available, isDone, prog, passSentence, finish, addWord, wordKey, similarity } from '../stories.js';
 
@@ -18,6 +19,7 @@ function ruby(w, r) {
   while (b < w.length - a && b < r.length - a && w[w.length - 1 - b] === r[r.length - 1 - b]) b++;
   return `${esc(w.slice(0, a))}<ruby>${esc(w.slice(a, w.length - b))}<rt>${esc(r.slice(a, r.length - b))}</rt></ruby>${esc(w.slice(w.length - b))}`;
 }
+const roma = t => /助詞/.test(t.p) && particle[t.w] || romaji(t.r || t.w);
 const plain = s => s.t.map(t => t.w).join('');
 
 export function storyList(el) {
@@ -39,12 +41,13 @@ export function storyView(el, id) {
     el.innerHTML = `<div class="story">
       <div class="story-bar"><button class="close-btn" data-back aria-label="回首頁">×</button><span class="grow"></span>
         <button class="chip ${showKana() ? 'pink' : ''}" data-kana aria-pressed="${showKana()}">假名</button>
+        <button class="chip ${romaOn() ? 'pink' : ''}" data-roma aria-pressed="${romaOn()}">拼音</button>
         <button class="chip" data-rate aria-label="切換語速">${set.rate < 1 ? '慢速' : '正常速'}</button></div>
       <div class="story-pic">${sceneSVG(st.scene)}<span class="badge-n5">${fmtMD(st.date)}・${esc(st.tag)}</span>${isDone(id) ? '<span class="read-stamp" lang="ja">読めた</span>' : ''}</div>
       <h1 class="story-zh">${esc(st.zh)}</h1><div class="story-ja" lang="ja">${esc(st.ja)}</div>
       <p class="small faint center" style="margin:8px 0 4px">手指在字上左右滑動，就會出現字卡</p>
       <div class="sents">${st.s.map((s, i) => `<section class="sent ${playing === i ? 'on' : ''} ${p.sents[i] ? 'ok' : ''}" data-i="${i}">
-        <div class="words" lang="ja">${s.t.map((t, k) => t.m ? `<span class="w" data-t="${i}:${k}">${showKana() ? ruby(t.w, t.r) : esc(t.w)}</span>` : `<span>${esc(t.w)}</span>`).join('')}</div>
+        <div class="words ${romaOn() ? 'has-roma' : ''}" lang="ja">${s.t.map((t, k) => t.m ? `<span class="w" data-t="${i}:${k}">${romaOn() ? `<span class="jp">${showKana() ? ruby(t.w, t.r) : esc(t.w)}</span><span class="ro" lang="ja-Latn">${esc(roma(t))}</span>` : showKana() ? ruby(t.w, t.r) : esc(t.w)}</span>` : `<span class="pu">${esc(t.w)}</span>`).join('')}</div>
         <div class="zh">${esc(s.zh)}</div>
         <div class="acts"><button data-play="${i}">${ICON.speaker}<span>聽</span></button>
           <button class="mic ${p.sents[i] ? 'done' : ''}" data-mic="${i}">${MIC}<span>${p.sents[i] ? '唸過了 ✓' : '換我唸'}</span></button></div>
@@ -161,7 +164,7 @@ export function storyView(el, id) {
     el.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); w.classList.add('sel');
     const { t } = tok(w.dataset.t), has = !!S().srs[wordKey(t)];
     const isWord = !/助詞|助動詞|句型/.test(t.p);
-    card.innerHTML = `<div class="top"><button data-say1 aria-label="播放發音">${ICON.speaker}</button><span class="big" lang="ja">${ruby(t.w, t.r)}</span></div>
+    card.innerHTML = `<div class="top"><button data-say1 aria-label="播放發音">${ICON.speaker}</button><span class="big" lang="ja">${ruby(t.w, t.r)}</span></div><div class="roma" lang="ja-Latn">${esc(roma(t))}</div>
       ${t.b ? `<div class="small muted">辭書形：<span lang="ja">${esc(t.b)}${t.br && t.br !== t.b ? `（${esc(t.br)}）` : ''}</span></div>` : ''}
       <div class="mean">${esc(t.m)}</div>${t.n ? `<div class="tiny muted">${esc(t.n)}</div>` : ''}
       <div class="foot"><span>${esc(t.p)}</span>${isWord ? `<button data-add ${has ? 'disabled' : ''}>${has ? '已在單字卡 ✓' : '加入單字卡'}</button>` : ''}</div>`;
@@ -200,6 +203,7 @@ export function storyView(el, id) {
     const d = b.dataset;
     if ('back' in d) { location.hash = '#/home'; return; }
     if ('kana' in d) { set.furigana = !showKana(); save(); mark(); return; }
+    if ('roma' in d) { set.romaji = !romaOn(); save(); mark(); return; }
     if ('rate' in d) { set.rate = set.rate < 1 ? 1 : 0.7; save(); mark(); return; }
     if ('play' in d) { if (panel?.st !== 'check') { quiet(); panel = null; } if (playing === +d.play && !playAll) { halt(); mark(); } else play(+d.play); return; }
     if ('all' in d) { if (playAll) { halt(); mark(); } else { quiet(); panel = null; play(0, true); } return; }

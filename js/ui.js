@@ -2,6 +2,8 @@
 import { esc } from './util.js';
 import { speak, supported, hasJa, voicesReady } from './tts.js';
 import { S, save } from './store.js';
+import { D } from './data.js';
+import { romaji, sentenceRomaji } from './romaji.js';
 
 export const ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -99,6 +101,11 @@ export function bindFav(root) {
     toast(f[k] ? '已加入收藏' : '已取消收藏', 1200);
   });
 }
+
+// 羅馬拼音（可在「我的」或短篇上方關閉）
+export const romaOn = () => S().settings.romaji !== false;
+export const wordRoma = kana => romaOn() && kana ? `<div class="roma" lang="ja-Latn">${esc(romaji(kana))}</div>` : '';
+export const sentRoma = text => romaOn() && D.readings[text] ? `<div class="roma" lang="ja-Latn">${esc(sentenceRomaji(D.readings[text]))}</div>` : '';
 
 export const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`;
 
