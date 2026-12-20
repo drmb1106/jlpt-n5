@@ -24,4 +24,4 @@ export function romaji(kana) {
 export const particle = { は: 'wa', へ: 'e', を: 'o' };
 
 // 整句：reading 是 data/n5/readings.json 裡分好詞的假名
-export const sentenceRomaji = reading => romaji(reading).replace(/[、]/g, ', ').replace(/。/g, '. ').replace(/？/g, '? ').replace(/！/g, '! ').replace(/「/g, ' “').replace(/」/g, '” ').replace(/…+/g, '…').replace(/ +/g, ' ').replace(/ ([,.?!”])/g, '$1').trim();
+export const sentenceRomaji = reading => romaji(reading).replace(/[、]/g, ', ').replace(/。/g, '. ').replace(/？/g, '? ').replace(/！/g, '! ').replace(/「/g, ' “').replace(/」/g, '” ').replace(/（/g, ' (').replace(/）/g, ') ').replace(/\(\)/g, '(　)').replace(/…+/g, '…').replace(/ +/g, ' ').replace(/ ([,.?!”])/g, '$1').trim();

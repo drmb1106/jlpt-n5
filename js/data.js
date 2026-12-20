@@ -1,7 +1,7 @@
 import { S } from './store.js';
 // 教材資料：從 data/<level>/*.json 載入並建立索引
 export const D = {};
-const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily', 'stories', 'readings'];
+const FILES = ['kana', 'vocab', 'kanji', 'grammar', 'reading', 'listening', 'questions', 'daily', 'stories', 'readings', 'audio'];
 
 export async function loadData(level = 'n5') {
   const res = await Promise.all(FILES.map(f =>
@@ -18,6 +18,7 @@ export const KANA_GROUPS = [
 
 function buildIndex() {
   D.items = new Map();
+  D.clips = new Set(D.audio);
   D.kanaList = [];
   for (const script of ['hiragana', 'katakana']) {
     const s = script[0];

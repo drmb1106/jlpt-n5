@@ -4,10 +4,10 @@ import { D, KANA_GROUPS } from '../data.js';
 import { level, isLearned, grade, GRADES } from '../srs.js';
 import { speak } from '../tts.js';
 import { esc, pct, todayKey } from '../util.js';
-import { wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, modal, toast, petals } from '../ui.js';
+import { sayWordBtn, wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, modal, toast, petals } from '../ui.js';
 import { makeQuestions, grammarQs, readingQs, listeningQs } from '../quizgen.js';
 import { available, isDone } from '../stories.js';
-import { runCards, runQuiz, resultHTML, logQuiz } from './runners.js';
+import { passageHTML, bindPassage, runCards, runQuiz, resultHTML, logQuiz } from './runners.js';
 
 const back = (href, label = '返回') => `<a class="back-btn" href="${href}">${label}</a>`;
 const learnedPct = list => pct(list.filter(x => isLearned(x.key)).length, list.length);
@@ -91,7 +91,7 @@ export function vocabCats(el) {
 }
 
 export function wordDetail(w) {
-  modal(`<div class="row" style="justify-content:space-between"><span class="chip">${esc(w.pos)}</span><span class="row">${sayBtn(w.r)}${favBtn(w.key)}</span></div>
+  modal(`<div class="row" style="justify-content:space-between"><span class="chip">${esc(w.pos)}</span><span class="row">${sayWordBtn(w)}${favBtn(w.key)}</span></div>
     <div class="center" style="margin:10px 0 4px"><div style="font-size:42px;font-weight:600" lang="ja">${esc(w.w)}</div>${w.w !== w.r ? `<div style="color:var(--primary);font-size:18px" lang="ja">${esc(w.r)}</div>` : ''}${wordRoma(w.r)}<div style="font-size:19px;font-weight:700;margin-top:4px">${esc(w.m)}</div></div>
     ${w.note ? `<div class="notice red" style="margin-top:10px">⚠ ${esc(w.note)}</div>` : ''}
     ${w.ex ? `<div class="card flat" style="margin-top:12px"><div class="row"><div class="grow"><div lang="ja" style="font-size:16px">${esc(w.ex)}</div>${sentRoma(w.ex)}<div class="small faint">${esc(w.exm)}</div></div>${sayBtn(w.ex)}</div></div>` : ''}
@@ -149,8 +149,8 @@ export function kanjiDetail(k) {
         <dl class="small" style="margin-top:8px;line-height:1.9"><dt class="faint">音讀</dt><dd lang="ja">${esc(k.on.join('・') || '—')}</dd><dt class="faint">訓讀</dt><dd lang="ja">${esc(k.kun.join('・') || '—')}</dd></dl></div></div>
     <button class="btn soft sm" style="margin-top:8px" data-replay>重播筆順</button>
     <h3 style="margin-top:16px;font-size:15px">常見詞彙</h3>
-    <div class="list" style="margin-top:8px;box-shadow:none;border:1px solid var(--line)">${(k.words || []).map(w => `<div class="li"><span class="main"><div class="t" lang="ja">${esc(w.w)} <span class="small faint">${esc(w.r)}</span></div>${wordRoma(w.r)}<div class="d">${esc(w.m)}</div></span>${sayBtn(w.r)}</div>`).join('')}
-    ${related.filter(r => !(k.words || []).some(w => w.w === r.w)).map(w => `<div class="li"><span class="main"><div class="t" lang="ja">${esc(w.w)} <span class="small faint">${esc(w.r)}</span></div>${wordRoma(w.r)}<div class="d">${esc(w.m)}</div></span>${sayBtn(w.r)}</div>`).join('')}</div>
+    <div class="list" style="margin-top:8px;box-shadow:none;border:1px solid var(--line)">${(k.words || []).map(w => `<div class="li"><span class="main"><div class="t" lang="ja">${esc(w.w)} <span class="small faint">${esc(w.r)}</span></div>${wordRoma(w.r)}<div class="d">${esc(w.m)}</div></span>${sayWordBtn(w)}</div>`).join('')}
+    ${related.filter(r => !(k.words || []).some(w => w.w === r.w)).map(w => `<div class="li"><span class="main"><div class="t" lang="ja">${esc(w.w)} <span class="small faint">${esc(w.r)}</span></div>${wordRoma(w.r)}<div class="d">${esc(w.m)}</div></span>${sayWordBtn(w)}</div>`).join('')}</div>
     <button class="btn ghost block" style="margin-top:14px" data-close>關閉</button>`, {
     onOpen: m => { bindSay(m); bindFav(m); loadStroke(m.querySelector('#stroke'), k.k); m.querySelector('[data-replay]').onclick = () => loadStroke(m.querySelector('#stroke'), k.k); },
   });
@@ -234,7 +234,7 @@ export function grammarFlow(el, g, { onDone, onExit, standalone = false }) {
 // ===== 閱讀、聽力 =====
 export function readingList(el) {
   el.innerHTML = `${back('#/learn', '學習')}<div class="page-head"><h1>閱讀理解</h1></div>
-    <div class="list">${D.reading.map(r => `<a class="li" href="#/learn/reading/${r.id}"><span class="main"><div class="t" lang="ja">${esc(r.title)}</div><div class="d">${esc(r.type)}・${r.qs.length} 題</div></span>${S().practice[r.id] ? '<span class="chip green">已完成</span>' : ''}<span class="arr">›</span></a>`).join('')}</div>`;
+    <div class="list">${D.reading.map(r => `<a class="li" href="#/learn/reading/${r.id}"><span class="main"><div class="t">${esc(r.tzh)}</div><div class="d"><span lang="ja">${esc(r.title)}</span>・${esc(r.type)}・${r.qs.length} 題</div></span>${S().practice[r.id] ? '<span class="chip green">已完成</span>' : ''}<span class="arr">›</span></a>`).join('')}</div>`;
 }
 export function readingView(el, id) {
   const r = D.reading.find(x => x.id === id);
@@ -242,8 +242,9 @@ export function readingView(el, id) {
   runQuiz(el, [{ name: '讀解', qs: readingQs(id) }], {
     onDone: res => {
       S().practice[id] = todayKey(); save(); logQuiz('reading', res);
-      el.innerHTML = `${resultHTML(res)}<h2 class="sec">文章翻譯</h2><div class="card prose"><p lang="ja" style="white-space:pre-wrap">${esc(r.text)}</p><div class="hr"></div><p style="white-space:pre-wrap">${esc(r.zh)}</p></div>
+      el.innerHTML = `${resultHTML(res)}<h2 class="sec">文章翻譯</h2><div class="card">${passageHTML(r.s, { zh: true })}</div>
         <a class="btn block" style="margin-top:18px" href="#/learn/reading">完成</a>`;
+      bindPassage(el, r.s);
       window.scrollTo(0, 0);
     },
     onExit: () => { location.hash = '#/learn/reading'; },
@@ -251,8 +252,8 @@ export function readingView(el, id) {
 }
 export function listeningList(el) {
   el.innerHTML = `${back('#/learn', '學習')}<div class="page-head"><h1>聽力訓練</h1></div>
-    <div class="notice blue">音檔使用裝置內建的日語語音合成。可以重播、調整速度，答題後可看逐字稿。</div>
-    <div class="list" style="margin-top:12px">${D.listening.map(l => `<a class="li" href="#/learn/listening/${l.id}"><span class="main"><div class="t">${esc(l.title)}</div><div class="d" lang="ja">${esc(l.type)}</div></span>${S().practice[l.id] ? '<span class="chip green">已完成</span>' : ''}<span class="arr">›</span></a>`).join('')}</div>`;
+    <div class="notice blue">可以重播、放慢速度，答題後可以看逐字稿和中文。</div>
+    <div class="list" style="margin-top:12px">${D.listening.map(l => `<a class="li" href="#/learn/listening/${l.id}"><span class="main"><div class="t">${esc(l.tzh)}</div><div class="d" lang="ja">${esc(l.title)}・${esc(l.type)}</div></span>${S().practice[l.id] ? '<span class="chip green">已完成</span>' : ''}<span class="arr">›</span></a>`).join('')}</div>`;
 }
 export function listeningView(el, id) {
   const l = D.listening.find(x => x.id === id);

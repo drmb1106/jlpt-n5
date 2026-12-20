@@ -2,6 +2,7 @@
 import { load, S, save, day } from './store.js';
 import { loadData } from './data.js';
 import { initTTS, stop } from './tts.js';
+import { detachWords } from './wordcard.js';
 import { ICON, toast } from './ui.js';
 import { todayKey } from './util.js';
 import { home } from './views/home.js';
@@ -63,6 +64,7 @@ function route() {
   document.body.classList.toggle('no-tabbar', hideBar);
   renderTabbar(TABS.some(t => t.id === tab) ? tab : tab === 'story' ? 'home' : '');
   view.onclick = null;
+  detachWords(view);
   stop();
   window.scrollTo(0, 0);
   try { handler(view, ...params); }

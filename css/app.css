@@ -380,3 +380,13 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 .has-roma .w.sel .ro{color:#fff}
 .has-roma .pu{align-self:flex-end;line-height:1.75;margin-bottom:calc(13px*1.35 + 2px)}
 .wcard .roma{font-size:15px;margin-top:-4px}
+
+/* ===== 閱讀練習的文章 ===== */
+.psg-bar .chip{min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.psg{display:flex;gap:8px;align-items:flex-start;padding:8px 6px;border-radius:12px;margin:0 -6px}
+.psg.on{background:var(--butter-soft)}
+.psg .icon-btn{margin-top:4px}
+.psg .words{font-size:19px}
+.psg .zh{font-size:14px;color:var(--text-2);margin-top:2px}
+.q-stem .roma,.opt .roma{font-size:13px;line-height:1.5}
+.opt.sel .roma{color:inherit}

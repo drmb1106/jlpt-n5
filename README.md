@@ -57,6 +57,9 @@ python3 -m http.server 8000
 - 文法、閱讀、聽力、題庫直接編輯 `data/n5/` 裡的 JSON。
 - 每日短篇：在 `data/src/stories.txt` 加文章、`data/src/lexicon.txt` 補新詞，執行 `node tools/build-stories.mjs`（缺讀音或解釋會報錯）。只加文章時不用改 `sw.js` 版本。日期還沒到的文章不會顯示。
 - 例句的羅馬拼音：改過例句後執行 `python3 tools/build-readings.py`（需要 `fugashi`、`unidic-lite`），唸錯的寫在 `data/src/readings-fix.txt`。
+- 發音音檔：改過日文後執行 `python tools/build-audio.py <VOICEVOX 資料夾> <ffmpeg>`，只會補錄新的句子；讀音和 `readings.json` 對不上的會列出來、不會錄。
+- 閱讀練習的逐詞版在 `data/src/reading.txt`，由 `build-stories.mjs` 一起處理。
+- 順序：build-data → build-stories → build-readings → build-audio。
 - 之後要擴充 N4 等級，新增 `data/n4/` 同樣結構的檔案即可（`loadData('n4')`）。
 
 ## 部署到 GitHub Pages
@@ -78,5 +81,6 @@ python3 -m http.server 8000
 
 ## 授權與來源
 
+- 發音：VOICEVOX:四国めたん、VOICEVOX:春日部つむぎ、VOICEVOX:玄野武宏
 - 漢字筆順：KanjiVG © Ulrich Apel，CC BY-SA 3.0
 - 考試資訊請以 JLPT 官方網站與台灣主辦單位（LTTC）公告為準

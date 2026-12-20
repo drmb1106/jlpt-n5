@@ -1,13 +1,13 @@
 // 離線快取：App 本體與教材先存起來，沒有網路也能學習
-const VERSION = 'n5-v2.1.0';
+const VERSION = 'n5-v2.2.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/main.js', './js/util.js', './js/store.js', './js/srs.js', './js/tts.js', './js/ui.js', './js/data.js', './js/romaji.js', './js/stories.js', './js/scenes.js', './js/plan.js', './js/quizgen.js',
+  './js/main.js', './js/util.js', './js/store.js', './js/srs.js', './js/tts.js', './js/ui.js', './js/data.js', './js/romaji.js', './js/audio.js', './js/wordcard.js', './js/stories.js', './js/scenes.js', './js/plan.js', './js/quizgen.js',
   './js/views/runners.js', './js/views/home.js', './js/views/session.js', './js/views/learn.js', './js/views/review.js', './js/views/quiz.js', './js/views/me.js', './js/views/onboarding.js', './js/views/story.js',
-  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json', './data/n5/stories.json', './data/n5/readings.json',
+  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json', './data/n5/stories.json', './data/n5/readings.json', './data/n5/audio.json',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png',
 ];
-const STROKES = 'n5-strokes';
+const STROKES = 'n5-strokes', AUDIO = 'n5-audio-1';
 
 self.addEventListener('install', e => {
   // 略過瀏覽器暫存，確保拿到剛上傳的檔案；裝好就直接換成新版
@@ -15,7 +15,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== STROKES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== STROKES && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
@@ -37,6 +37,20 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+
+  // 發音音檔：播過就存起來。Safari 會分段要檔案，所以要自己切出那一段回傳
+  if (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3')) {
+    e.respondWith(caches.open(AUDIO).then(async c => {
+      let hit = await c.match(url.href);
+      if (!hit) { const res = await fetch(url.href); if (!res.ok) return res; await c.put(url.href, res.clone()); hit = res; }
+      const m = /bytes=(\d+)-(\d*)/.exec(req.headers.get('range') || '');
+      if (!m) return hit;
+      const buf = await hit.arrayBuffer(), a = +m[1], b = m[2] ? Math.min(+m[2], buf.byteLength - 1) : buf.byteLength - 1;
+      if (a >= buf.byteLength) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${buf.byteLength}` } });
+      return new Response(buf.slice(a, b + 1), { status: 206, headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(b - a + 1), 'Content-Range': `bytes ${a}-${b}/${buf.byteLength}` } });
+    }));
+    return;
+  }
 
   // 頁面：先試網路，離線時用快取
   if (req.mode === 'navigate') {

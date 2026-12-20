@@ -4,7 +4,7 @@ import { D } from '../data.js';
 import { level } from '../srs.js';
 import { replan, forecast, streak, EXAM_OPTIONS } from '../plan.js';
 import { QTYPES } from '../quizgen.js';
-import { currentVoice, voices, hasJa, supported, speak, onVoices, voicesReady } from '../tts.js';
+import { speak } from '../tts.js';
 import { esc, todayKey, addDays, keyOf, parseKey, fmtDate, fmtMD, weekday, pct, fmtMin, diffDays } from '../util.js';
 import { romaOn, bar, toast, confirmBox } from '../ui.js';
 
@@ -76,6 +76,7 @@ export function meView(el) {
   <h2 class="sec">關於</h2>
   <div class="card prose small">
     <p>本 App 的測驗與模擬考題目均為<b>自編練習題</b>，依照 JLPT N5 題型設計，並非官方考古題。官方說明與範例題請見 <a href="https://www.jlpt.jp/tw/" target="_blank" rel="noopener">JLPT 官方網站</a>。</p>
+    <p>發音：VOICEVOX:四国めたん、VOICEVOX:春日部つむぎ、VOICEVOX:玄野武宏</p>
     <p>漢字筆順資料：KanjiVG（Ulrich Apel，CC BY-SA 3.0）。</p>
     <p>App 版本：<b id="appver">—</b></p>
     <p>教材：${D.kanaList.length} 個假名、${D.vocabList.length} 個單字、${D.kanjiList.length} 個漢字、${D.grammarList.length} 課文法、${D.reading.length} 篇閱讀、${D.listening.length} 段聽力。</p>
@@ -83,7 +84,6 @@ export function meView(el) {
 
   renderVoice(el.querySelector('#voicecard'));
   globalThis.caches?.keys().then(k => { const v = k.filter(x => /^n5-v/.test(x)).sort().pop(); const b = document.getElementById('appver'); if (b && v) b.textContent = v.slice(4); }).catch(() => {});
-  const off = onVoices(() => { const c = document.getElementById('voicecard'); if (c) renderVoice(c); else off(); });
 
   el.querySelector('#exam').onchange = e => { el.querySelector('#examCustom').style.display = e.target.value === 'custom' ? '' : 'none'; };
   el.querySelector('#importFile').onchange = async e => {
@@ -131,15 +131,10 @@ function calendar(ym) {
 
 function renderVoice(box) {
   const s = S().settings;
-  if (!supported()) { box.innerHTML = '<div class="notice red">這個瀏覽器不支援語音播放。請改用 iPhone 的 Safari 或電腦版 Chrome／Safari。</div>'; return; }
-  const vs = voices();
-  box.innerHTML = `${voicesReady() && !hasJa() ? `<div class="notice" style="margin-bottom:12px">這台裝置沒有日語語音。<br>iPhone／iPad：設定 › 輔助使用 › 朗讀內容 › 聲音 › 日文，下載任一日文聲音後重新開啟 App。<br>Mac：系統設定 › 輔助使用 › 朗讀內容 › 系統聲音 › 管理聲音，加入日文聲音。</div>` : ''}
-    ${vs.length > 1 ? `<label class="field" style="margin-top:0"><span>聲音</span><select class="input" id="voiceSel">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v === currentVoice() ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : vs.length ? `<p class="small muted">目前聲音：${esc(vs[0].name)}</p>` : ''}
-    <label class="field"><span>語速：<b id="rateV">${s.rate.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.2" step="0.1" value="${s.rate}" id="rate"></label>
+  box.innerHTML = `<label class="field"><span>語速：<b id="rateV">${s.rate.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.2" step="0.1" value="${s.rate}" id="rate"></label>
     <label class="row small" style="margin-top:12px"><input type="checkbox" id="auto" ${s.autoplay ? 'checked' : ''}> 記憶卡翻面時自動播放發音</label>
     <label class="row small" style="margin-top:12px"><input type="checkbox" id="roma" ${romaOn() ? 'checked' : ''}> 在日文下面顯示羅馬拼音</label>
     <button class="btn soft block" style="margin-top:12px" id="testVoice">試聽：はじめまして。どうぞ よろしく おねがいします。</button>`;
-  box.querySelector('#voiceSel')?.addEventListener('change', e => { s.voiceURI = e.target.value; save(); });
   box.querySelector('#rate').oninput = e => { s.rate = +e.target.value; box.querySelector('#rateV').textContent = s.rate.toFixed(1) + '×'; save(); };
   box.querySelector('#roma').onchange = e => { s.romaji = e.target.checked; save(); };
   box.querySelector('#auto').onchange = e => { s.autoplay = e.target.checked; save(); };

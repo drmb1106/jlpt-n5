@@ -5,7 +5,7 @@ import { dueKeys, level } from '../srs.js';
 import { esc, todayKey, addDays } from '../util.js';
 import { QTYPES } from '../quizgen.js';
 import { runCards, runQuiz, resultHTML, logQuiz } from './runners.js';
-import { sayBtn, favBtn, bindSay, bindFav, toast, confirmBox } from '../ui.js';
+import { sayWordBtn, favBtn, bindSay, bindFav, toast, confirmBox } from '../ui.js';
 import { wordDetail, kanjiDetail } from './learn.js';
 
 export function reviewView(el) {
@@ -77,7 +77,7 @@ export function favView(el) {
         const it = item(k);
         const title = it.type === 'vocab' ? `${it.w} <span class="small faint">${it.w !== it.r ? esc(it.r) : ''}</span>` : it.type === 'kanji' ? it.k : it.type === 'grammar' ? it.t : it.kana;
         const sub = it.type === 'vocab' ? it.m : it.type === 'kanji' ? it.m : it.type === 'grammar' ? it.mean : it.ro;
-        return `<div class="li" data-open="${esc(k)}" style="cursor:pointer"><span class="main"><div class="t" lang="ja">${title}</div><div class="d">${esc(sub)}</div></span>${it.type === 'vocab' ? sayBtn(it.r) : ''}${favBtn(k)}</div>`;
+        return `<div class="li" data-open="${esc(k)}" style="cursor:pointer"><span class="main"><div class="t" lang="ja">${title}</div><div class="d">${esc(sub)}</div></span>${it.type === 'vocab' ? sayWordBtn(it) : ''}${favBtn(k)}</div>`;
       }).join('')}</div>`).join('')}`
       : '<div class="card center" style="margin-top:20px"><div style="font-size:40px">☆</div><p class="muted">還沒有收藏。在單字、漢字、文法頁面點星星就能收藏。</p></div>'}`;
   };

@@ -2,17 +2,18 @@
 import { D } from './data.js';
 import { esc, shuffle, sample, uniq } from './util.js';
 import { isLearned } from './srs.js';
+import { sayKey } from './tts.js';
 
 export const QTYPES = {
   kana:        { name: '假名辨識', sec: '基礎練習', inst: '這個假名怎麼唸？' },
   meaning:     { name: '單字意思', sec: '基礎練習', inst: '選出正確的中文意思。' },
-  'kanji-read':{ name: '漢字讀法', sec: '文字・語彙', inst: '＿＿＿の ことばは ひらがなで どう かきますか。' },
-  orthography: { name: '表記', sec: '文字・語彙', inst: '＿＿＿の ことばは どう かきますか。' },
-  context:     { name: '文脈規定', sec: '文字・語彙', inst: '（　）に なにを いれますか。' },
-  paraphrase:  { name: '言い換え類義', sec: '文字・語彙', inst: '＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。' },
-  grammar:     { name: '文法', sec: '文法', inst: '（　）に 何を 入れますか。' },
-  reading:     { name: '讀解', sec: '讀解', inst: 'つぎの ぶんを よんで、しつもんに こたえて ください。' },
-  listening:   { name: '聽解', sec: '聽解', inst: 'おんせいを きいて、ただしい こたえを えらんで ください。' },
+  'kanji-read':{ name: '漢字讀法', sec: '文字・語彙', inst: '＿＿＿の ことばは ひらがなで どう かきますか。', zh: '畫線的字，用平假名怎麼寫？' },
+  orthography: { name: '表記', sec: '文字・語彙', inst: '＿＿＿の ことばは どう かきますか。', zh: '畫線的字，用漢字或片假名怎麼寫？' },
+  context:     { name: '文脈規定', sec: '文字・語彙', inst: '（　）に なにを いれますか。', zh: '括號裡要填什麼？' },
+  paraphrase:  { name: '言い換え類義', sec: '文字・語彙', inst: '＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。', zh: '哪一句和題目的意思差不多？' },
+  grammar:     { name: '文法', sec: '文法', inst: '（　）に 何を 入れますか。', zh: '括號裡要填什麼？' },
+  reading:     { name: '讀解', sec: '讀解', inst: 'つぎの ぶんを よんで、しつもんに こたえて ください。', zh: '讀完文章後回答問題。' },
+  listening:   { name: '聽解', sec: '聽解', inst: 'おんせいを きいて、ただしい こたえを えらんで ください。', zh: '聽完後選出正確的答案。' },
 };
 
 const HAS_KANJI = /[一-鿿々]/;
@@ -37,7 +38,7 @@ function genMeaning(w) {
   const pool = uniq(D.vocabList.filter(x => x.m !== w.m && x.w !== w.w && x.pos === w.pos).map(x => x.m));
   const pool2 = pool.length >= 3 ? pool : uniq(D.vocabList.filter(x => x.m !== w.m).map(x => x.m));
   return finish({
-    id: `mn:${w.id}`, type: 'meaning', ref: w.key, say: w.r,
+    id: `mn:${w.id}`, type: 'meaning', ref: w.key, say: sayKey(w.w, w.r), ex: w.ex,
     stem: `<div class="center"><div style="font-size:40px" lang="ja">${esc(w.w)}</div>${w.w !== w.r ? `<div class="faint" lang="ja">${esc(w.r)}</div>` : ''}</div>`,
     exp: `「${esc(w.w)}」（${esc(w.r)}）的意思是「${esc(w.m)}」。`,
   }, w.m, sample(pool2, 3));
@@ -76,7 +77,7 @@ function genKanjiRead(w) {
   const dis = uniq([...sample(vs, 2), ...others]).filter(x => !bad.has(x)).slice(0, 3);
   const real = dis.map(r => D.vocabList.find(x => x.r === r && x.w !== w.w)).filter(Boolean);
   return finish({
-    id: `kr:${w.id}`, type: 'kanji-read', ref: w.key, say: w.r,
+    id: `kr:${w.id}`, type: 'kanji-read', ref: w.key, say: sayKey(w.w, w.r), ex: w.ex,
     stem: underlineIn(w.ex, w.w, w.w),
     exp: `「${esc(w.w)}」讀作「${esc(w.r)}」，意思是「${esc(w.m)}」。` + (real.length ? `<br>其他選項：${real.map(x => `${esc(x.r)}＝${esc(x.w)}（${esc(x.m)}）`).join('、')}。` : ''),
   }, w.r, dis);
@@ -106,26 +107,26 @@ function genOrtho(w) {
     dis = uniq([...dis, ...near]).slice(0, 3);
   }
   return finish({
-    id: `or:${w.id}`, type: 'orthography', ref: w.key, say: w.r,
+    id: `or:${w.id}`, type: 'orthography', ref: w.key, say: sayKey(w.w, w.r), ex: w.ex,
     stem: underlineIn(w.ex, w.w, w.r).replace(esc(w.w), esc(w.r)),
     exp: `「${esc(w.r)}」寫作「${esc(w.w)}」，意思是「${esc(w.m)}」。注意字形相近的漢字。`,
   }, w.w, dis);
 }
 
 // ---------- 手寫題（文脈規定、言い換え、文法、讀解、聽解） ----------
-const fromFixed = (q, type) => finish({ id: q.id, type, stem: esc(q.q).replace(/＿(.+?)＿/g, '<u>$1</u>'), exp: q.exp }, q.opts[q.a], q.opts.filter((_, i) => i !== q.a));
+const fromFixed = (q, type) => finish({ id: q.id, type, src: q.q, stem: esc(q.q).replace(/＿(.+?)＿/g, '<u>$1</u>'), exp: q.exp }, q.opts[q.a], q.opts.filter((_, i) => i !== q.a));
 
 export function grammarQs(gid) {
   const gs = gid ? D.grammarList.filter(g => g.id === gid) : D.grammarList;
-  return gs.flatMap(g => g.quiz.map((q, i) => finish({ id: `gq:${g.id}:${i}`, type: 'grammar', ref: g.key, stem: esc(q.q).replace(/＿(.+?)＿/g, '<u>$1</u>').replace('★', '<b style="color:var(--primary)">★</b>'), exp: q.exp, gname: g.t, inst: q.inst }, q.opts[q.a], q.opts.filter((_, k) => k !== q.a))));
+  return gs.flatMap(g => g.quiz.map((q, i) => finish({ id: `gq:${g.id}:${i}`, type: 'grammar', ref: g.key, src: q.q, stem: esc(q.q).replace(/＿(.+?)＿/g, '<u>$1</u>').replace('★', '<b style="color:var(--primary)">★</b>'), exp: q.exp, gname: g.t, inst: q.inst }, q.opts[q.a], q.opts.filter((_, k) => k !== q.a))));
 }
 export function readingQs(id) {
   const ps = id ? D.reading.filter(r => r.id === id) : D.reading;
-  return ps.flatMap(p => p.qs.map((q, i) => ({ id: `rd:${p.id}:${i}`, type: 'reading', passage: p.text, title: p.title, stem: esc(q.q), opts: q.opts, a: q.a, exp: q.exp, pid: p.id })));
+  return ps.flatMap(p => p.qs.map((q, i) => ({ id: `rd:${p.id}:${i}`, type: 'reading', passage: p.text, title: p.title, src: q.q, qz: q.qz, stem: esc(q.q), opts: q.opts, a: q.a, exp: q.exp, pid: p.id })));
 }
 export function listeningQs(id) {
   const ls = id ? D.listening.filter(l => l.id === id) : D.listening;
-  return ls.map(l => finish({ id: `ls:${l.id}`, type: 'listening', audio: l.lines, situation: l.situation, stem: esc(l.q), exp: l.exp, pid: l.id, part: l.type }, l.opts[l.a], l.opts.filter((_, k) => k !== l.a)));
+  return ls.map(l => finish({ id: `ls:${l.id}`, type: 'listening', audio: l.lines, situation: l.situation, src: l.q, qz: l.qz, stem: esc(l.q), exp: l.exp, pid: l.id, part: l.type }, l.opts[l.a], l.opts.filter((_, k) => k !== l.a)));
 }
 
 // ---------- 對外 ----------

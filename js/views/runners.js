@@ -2,13 +2,15 @@
 import { D, item, TYPE_NAME } from '../data.js';
 import { S, save, day } from '../store.js';
 import { grade, previewInterval, lapse, isLearned, GRADES } from '../srs.js';
-import { speak, stop } from '../tts.js';
+import { speak, stop, sayKey } from '../tts.js';
+import { hasClip, preload } from '../audio.js';
+import { wordsHTML, plain, attachWords, detachWords } from '../wordcard.js';
 import { esc, todayKey, pct } from '../util.js';
-import { wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
+import { romaOn, wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
 import { QTYPES } from '../quizgen.js';
 
 const sizeCls = s => s.length <= 2 ? '' : s.length <= 4 ? 'md' : 'sm';
-const sayText = it => it.type === 'kana' ? it.kana : it.type === 'vocab' ? it.r : it.type === 'kanji' ? (it.words?.[0]?.r || '') : (it.ex?.[0]?.j || '');
+const sayText = it => it.type === 'kana' ? it.kana : it.type === 'vocab' ? sayKey(it.w, it.r) : it.type === 'kanji' ? (it.words?.[0] ? sayKey(it.words[0].w, it.words[0].r) : '') : (it.ex?.[0]?.j || '');
 
 export function faces(it) {
   if (it.type === 'kana') return {
@@ -117,7 +119,7 @@ export function record(q, picked, { fromWrong = false } = {}) {
   const d = day(); d.answered++; if (ok) d.correct++;
   if (!ok) {
     const prev = s.wrong[q.id];
-    s.wrong[q.id] = { id: q.id, type: q.type, stem: q.stem, opts: q.opts, a: q.a, exp: q.exp, passage: q.passage, title: q.title, audio: q.audio, ref: q.ref, inst: q.inst,
+    s.wrong[q.id] = { id: q.id, type: q.type, stem: q.stem, opts: q.opts, a: q.a, exp: q.exp, passage: q.passage, title: q.title, audio: q.audio, ref: q.ref, src: q.src, qz: q.qz, say: q.say, ex: q.ex, situation: q.situation, inst: q.inst,
       count: (prev?.count || 0) + 1, added: prev?.added || todayKey(), last: todayKey() };
     if (q.ref && isLearned(q.ref)) lapse(q.ref);
   } else if (fromWrong && s.wrong[q.id]) {
@@ -127,13 +129,40 @@ export function record(q, picked, { fromWrong = false } = {}) {
   return ok;
 }
 
+// ===== 有讀音的文章（閱讀練習） =====
+export const passageHTML = (sents, { zh = false } = {}) => `<div class="row wrap psg-bar"><button class="btn sm" data-psg="all">▶ 播放全文</button><button class="chip ${S().settings.furigana !== false ? 'pink' : ''}" data-psg="kana">假名</button><button class="chip ${romaOn() ? 'pink' : ''}" data-psg="roma">拼音</button></div>
+  <p class="tiny faint" style="margin:4px 0 2px">手指在字上滑動，就會出現字卡${zh ? '' : '。答完題會出現中文'}</p>
+  ${sents.map((s, i) => `<div class="psg" data-s="${i}"><button class="icon-btn" data-psg="${i}" aria-label="聽這一句">${ICON.speaker}</button><div class="grow">${wordsHTML(s, i, { kana: S().settings.furigana !== false, roma: romaOn() })}${zh ? `<div class="zh">${esc(s.zh)}</div>` : ''}</div></div>`).join('')}`;
+// 回傳點擊處理函式；redraw：切換假名或拼音後重畫
+export function bindPassage(el, sents, redraw) {
+  const onWord = attachWords(el, () => sents);
+  preload(sents.map(plain));
+  let run = 0;
+  const light = i => el.querySelectorAll('.psg').forEach(x => x.classList.toggle('on', +x.dataset.s === i));
+  const handle = e => {
+    if (onWord(e)) return true;
+    const b = e.target.closest('[data-psg]'); if (!b) return false;
+    const v = b.dataset.psg, st = S().settings;
+    if (v === 'kana' || v === 'roma') {
+      if (v === 'kana') st.furigana = st.furigana === false; else st.romaji = !romaOn();
+      save(); (redraw || (() => { const box = el.querySelector('.psg-bar').parentElement; box.innerHTML = passageHTML(sents, { zh: !!box.querySelector('.psg .zh') }); }))(); return true;
+    }
+    const my = ++run, from = v === 'all' ? 0 : +v, to = v === 'all' ? sents.length : from + 1;
+    (async () => { for (let i = from; i < to && my === run; i++) { light(i); if (await speak(plain(sents[i])) === null) break; if (v === 'all') await new Promise(r => setTimeout(r, 350)); } if (my === run) light(-1); })();
+    return true;
+  };
+  if (!redraw) el.onclick = handle;
+  return handle;
+}
+const qText = t => String(t || '').replace(/[＿★]/g, '').trim();
+
 // ===== 答題 =====
 // sections: [{name, minutes?, qs}]；mode: practice（每題回饋）或 exam（交卷後批改）
 export function runQuiz(el, sections, { mode = 'practice', title = '測驗', fromWrong = false, onDone, onExit } = {}) {
   const flat = sections.flatMap((s, si) => s.qs.map(q => ({ ...q, si })));
   if (!flat.length) { el.innerHTML = `<div class="card center" style="margin-top:30px">目前沒有可以出的題目。</div><button class="btn block" style="margin-top:14px" data-exit>返回</button>`; el.onclick = e => { if (e.target.closest('[data-exit]')) onExit?.(); }; return; }
   const answers = new Array(flat.length).fill(undefined);
-  let i = 0, revealed = false, showScript = false, timer = null, secEnd = null, curSec = -1, plays = 0;
+  let i = 0, revealed = false, showScript = false, timer = null, secEnd = null, curSec = -1, plays = 0, onPassage = null, lastAt = '';
 
   function startSection(si) {
     curSec = si;
@@ -164,29 +193,36 @@ export function runQuiz(el, sections, { mode = 'practice', title = '測驗', fro
     const picked = answers[i];
     const show = mode === 'practice' && revealed;
     const cls = k => show ? (k === q.a ? 'ok' : k === picked ? 'ng' : '') : (k === picked ? 'sel' : '');
+    const aid = mode === 'practice'; // 模擬考不給提示，和正式考試一樣
+    const sents = aid && q.type === 'reading' ? D.reading.find(r => r.id === q.id.split(':')[1])?.s : null;
+    const optRoma = o => !aid ? '' : q.type === 'kanji-read' ? wordRoma(o) : ['reading', 'listening', 'context', 'paraphrase', 'grammar'].includes(q.type) ? sentRoma(qText(o)) : '';
+    const stemRoma = !aid ? '' : q.type === 'orthography' || (q.type === 'kanji-read' && show) ? sentRoma(q.ex) : q.src ? sentRoma(qText(q.src)) : '';
     const secName = sections.length > 1 ? sections[q.si].name : (meta?.sec || '');
     el.innerHTML = `
       <div class="runner-head"><button class="close-btn" data-exit aria-label="離開">×</button>${bar(pct(i, flat.length))}
         ${mode === 'exam' && sections[q.si].minutes ? `<span class="timer" id="timer">${fmt(secEnd - Date.now())}</span>` : ''}<span class="cnt">${i + 1}/${flat.length}</span></div>
       <div class="q-sec" lang="ja">${esc(secName)}${meta ? `・${meta.name}` : ''}</div>
-      <p class="q-inst" lang="ja">${esc(q.inst || meta?.inst || '')}</p>
-      ${q.passage ? `${q.title ? `<div class="small faint" style="margin-bottom:4px">${esc(q.title)}</div>` : ''}<div class="q-passage" lang="ja">${esc(q.passage)}</div>` : ''}
+      <p class="q-inst"><span lang="ja">${esc(q.inst || meta?.inst || '')}</span>${!q.inst && meta?.zh ? `<br>${esc(meta.zh)}` : ''}</p>
+      ${q.passage ? `${q.title ? `<div class="small faint" style="margin-bottom:4px">${esc(q.title)}</div>` : ''}${sents ? `<div class="card" style="margin-bottom:14px">${passageHTML(sents, { zh: show })}</div>` : `<div class="q-passage" lang="ja">${esc(q.passage)}</div>`}` : ''}
       ${q.audio ? `<div class="player"><button class="play-btn" data-play aria-label="播放">${ICON.play}</button>
           <div class="grow"><div style="font-weight:700">播放音檔</div><div class="small faint">${q.situation ? esc(q.situation) : '可以重複播放'}</div></div>
           <button class="btn ghost sm" data-rate>${S().settings.rate < 1 ? '0.8×' : '1.0×'}</button></div>
         ${(show || fromWrong) ? `<button class="btn soft sm" data-script style="margin-bottom:10px">${showScript ? '隱藏逐字稿' : '看逐字稿'}</button>${showScript ? `<div class="script">${q.audio.filter(l => l.s !== 'N').map(l => `${l.s === 'M' ? '男' : '女'}：${esc(l.t)}${sentRoma(l.t)}`).join('<br>')}</div>` : ''}` : ''}` : ''}
-      ${q.say && !q.audio ? `<div class="center" style="margin-bottom:-6px">${sayBtn(q.say)}</div>` : ''}
-      <div class="q-stem" lang="ja">${q.stem}</div>
-      <div class="opts">${q.opts.map((o, k) => `<button class="opt ${cls(k)}" data-pick="${k}" lang="ja"><span class="n">${k + 1}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      ${q.say && !q.audio && (q.type !== 'kanji-read' || show) ? `<div class="center" style="margin-bottom:-6px">${sayBtn(q.say)}</div>` : ''}
+      <div class="q-stem" lang="ja"><div class="row"><div class="grow">${q.stem}${stemRoma}${show && q.qz ? `<div class="small muted">${esc(q.qz)}</div>` : ''}</div>${aid && q.type === 'reading' && hasClip(q.src) ? sayBtn(q.src) : ''}</div></div>
+      <div class="opts">${q.opts.map((o, k) => `<button class="opt ${cls(k)}" data-pick="${k}" lang="ja"><span class="n">${k + 1}</span><span>${esc(o)}${optRoma(o)}</span></button>`).join('')}</div>
       ${show ? `<div class="feedback ${picked === q.a ? 'ok' : 'ng'}"><b>${picked === q.a ? '答對了！' : `正確答案是 ${q.a + 1}`}</b>${q.exp}</div>` : ''}
       <div style="margin-top:16px" class="stack">
         ${(show || mode === 'exam') ? `<button class="btn block ${mode === 'exam' && picked === undefined ? 'ghost' : ''}" data-next>${i < flat.length - 1 ? '下一題' : (mode === 'exam' ? '交卷' : '看結果')}</button>` : ''}
         ${mode === 'exam' ? `<div class="row">${i > 0 && flat[i - 1].si === q.si ? '<button class="btn ghost sm grow" data-prev>上一題</button>' : ''}<button class="btn ghost sm grow" data-submit>提前交卷</button></div>` : ''}
       </div>`;
-    el.scrollTop = 0; window.scrollTo(0, 0);
+    onPassage = sents ? bindPassage(el, sents, () => { const y = scrollY; render(); scrollTo(0, y); }) : (detachWords(el), null);
+    const at = `${i}`; // 換題才回到最上面；看答案時留在原處，方便對照
+    if (at !== lastAt) { window.scrollTo(0, 0); lastAt = at; }
   }
 
   function submit() {
+    detachWords(el);
     clearInterval(timer); stop();
     const results = flat.map((q, k) => ({ q, picked: answers[k], ok: answers[k] === q.a }));
     if (mode === 'exam') results.forEach(r => record(r.q, r.picked ?? -1));
@@ -196,8 +232,9 @@ export function runQuiz(el, sections, { mode = 'practice', title = '測驗', fro
 
   el.onclick = async e => {
     if (e.target.closest('[data-say]')) return;
+    if (onPassage?.(e)) return;
     if (e.target.closest('[data-exit]')) {
-      if (await confirmBox('離開測驗？', mode === 'exam' ? '模擬考還沒交卷，離開後這次作答不會計分。' : '已作答的題目都已記錄。', '離開')) { clearInterval(timer); stop(); el.onclick = null; onExit?.(); }
+      if (await confirmBox('離開測驗？', mode === 'exam' ? '模擬考還沒交卷，離開後這次作答不會計分。' : '已作答的題目都已記錄。', '離開')) { clearInterval(timer); stop(); detachWords(el); el.onclick = null; onExit?.(); }
       return;
     }
     const q = flat[i];

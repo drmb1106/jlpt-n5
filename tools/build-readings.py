@@ -7,7 +7,7 @@ tagger = fugashi.Tagger()
 hira = lambda s: ''.join(chr(ord(c) - 0x60) if 'ァ' <= c <= 'ヶ' else c for c in s)
 FIX = dict(l.split('=') for l in open(f'{base}/data/src/readings-fix.txt', encoding='utf-8').read().split('\n') if '=' in l and not l.startswith('#'))
 KANJI = re.compile('[一-鿿々0-9０-９]')
-unknown, review = {}, {}
+unknown, review, NEW = {}, {}, []
 # 單字庫裡兩個字以上、含漢字的詞直接用確認過的讀音（同形多讀的只在該單字自己的例句使用）
 multi = {}
 for w in J('vocab')['words']: multi.setdefault(w['w'], set()).add(hira(w['r']))
@@ -41,6 +41,7 @@ def kana_part(text):
         if not seg: continue
         if re.match(r'[、。！？「」（）…→]', seg): out.append((seg, 'p')); continue
         h, tail = hira(seg), []
+        if h in ('は', 'へ', 'では', 'には'): out += [(x, 'w') for x in {'は': ['わ'], 'へ': ['え'], 'では': ['で', 'わ'], 'には': ['に', 'わ']}[h]]; continue  # 緊接在（　）後面的助詞
         while h and h not in WORDS:
             m = re.match(r'(.*?)(です|でした|でしょう)(か|ね|よ|が|から)?$', h)
             if m and m[1]: tail = [x for x in m.groups()[1:] if x] + tail; h = m[1]; continue
@@ -58,6 +59,7 @@ TIDY = [(r'\b(うみ|みせ|くるま|こえ|ひがしぐち|ひ)で(?= )', r'\1
         (r'きれいじゃ', 'きれい じゃ'), (r'^お さきに', 'おさき に'), (r'^お げんき で', 'おげんき で'), (r'ちからなり', 'ちから なり'), (r'(^|。 )で も、', r'\1でも、'), (r'^で わ、', 'でわ、'), (r'つけてね', 'つけて ね'), (r'おめでとうございます', 'おめでとう ございます'), (r'こども たち', 'こどもたち'), (r'おげんきですか', 'おげんき です か'), (r'で す か', 'です か'), (r' ま で(?= |。|$)', ' まで'), (r' で す(?= |。|$)', ' です'), (r'\bね ます', 'ねます'), (r'やすみ ました', 'やすみました'), (r' の で、', ' ので、'), (r'いち にち', 'いちにち'),
         (r'いち ど ', 'いちど '), (r'いち ねんで', 'いちねん で'), (r'さん ねん', 'さんねん'), (r'どう して', 'どうして'), (r'いつ も', 'いつも'), (r'ぼーる ぺん', 'ぼーるぺん'), (r'(えき|した|えれべーたー)で(?= )', r'\1 で'), (r'^お たんじょうび', 'おたんじょうび')]
 def read(sent, own={}):
+    sent = re.sub(r'（[^）\s　]+）', '', sent) if re.search(r'（[一-鿿]+）', sent) else sent  # 題目裡的中文提示不唸
     toks = []; d, rx = pattern(own)
     for part in re.split(r'([\s　]+)', sent):
         if '\n' in part: toks.append(('\n', 'p')); continue
@@ -81,16 +83,31 @@ for g in J('grammar'):
 for l in J('listening'):
     for x in l['lines']: sents.setdefault(x['t'], None)
 for d in J('daily'): sents.setdefault(d['j'], ('daily', d['r']))
+# 測驗的題目和選項（含中文的不處理）
+ZH = re.compile('[的是嗎請我你這個們還沒會說過來從讓對於與為唸]|不[^思便]|意思')
+def q(t):
+    t = t.replace('＿', '').replace('★', '').strip() if '＿＿' not in t else ''
+    if t and re.search('[ぁ-ゖァ-ヺ]', t) and not ZH.search(t) and not re.fullmatch('[一-鿿]+', t) and t not in sents: sents[t] = 'quiz'
+for g in J('grammar'):
+    for x in g['quiz']: [q(y) for y in [x['q']] + x['opts']]
+Q = J('questions')
+for x in Q['context'] + Q['paraphrase']: [q(y) for y in [x['q']] + x['opts']]
+for p_ in J('reading'):
+    for x in p_['qs']:
+        for y in [x['q']] + x['opts']:
+            if y not in sents: sents[y] = 'quiz'
+for l in J('listening'): [q(y) for y in [l['q']] + l['opts']]
 out = {}
 for s, w in sents.items():
     r = out[s] = read(s, {w['w']: hira(w['r'])} if isinstance(w, dict) and KANJI.search(w['w']) else {}); flat = re.sub(r'\s', '', r)
     if isinstance(w, dict):
         want = hira(w['r'])
         if w['w'] in s and KANJI.search(w['w']) and want not in flat: print('單字', w['w'], want, '|', s, '→', r)
+    elif w == 'quiz': NEW.append(f'{s} → {r}')
     elif w:
         a = re.sub(r'[\s、。]', '', hira(w[1])); b = re.sub(r'[\s、。]', '', r)
         if a.replace('は', 'わ').replace('へ', 'え') != b.replace('は', 'わ').replace('へ', 'え'): print('每日', s, w[1], '→', r)
 print('斷詞工具判斷的讀音：', ' '.join(sorted(review)))
 for k, v in unknown.items(): print('沒讀音', k, '|', v)
 json.dump(out, open(f'{base}/data/n5/readings.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(len(out), '句')
+print(' | '.join(NEW)); print(len(out), '句')

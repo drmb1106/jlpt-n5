@@ -1,6 +1,6 @@
 // 介面共用元件：彈出視窗、提示、櫻花慶祝、圖示
 import { esc } from './util.js';
-import { speak, supported, hasJa, voicesReady } from './tts.js';
+import { speak, sayKey, setSilentHandler } from './tts.js';
 import { S, save } from './store.js';
 import { D } from './data.js';
 import { romaji, sentenceRomaji } from './romaji.js';
@@ -77,8 +77,6 @@ export function bindSay(root) {
     const b = e.target.closest('[data-say]');
     if (!b) return;
     e.stopPropagation();
-    if (!supported()) { toast('這個瀏覽器不支援語音播放'); return; }
-    if (voicesReady() && !hasJa()) toast('裝置沒有日語語音，請看「我的 › 語音設定」');
     speak(b.dataset.say);
   });
 }
@@ -114,3 +112,7 @@ export const FUJI_SVG = `<svg class="fuji" viewBox="0 0 160 90" aria-hidden="tru
   <path d="M10 90 62 30q8-8 16 0l52 60z" fill="#4A86C8" opacity=".85"/>
   <path d="M55 38 62 30q8-8 16 0l7 8-8 6-7-5-8 6-7-5z" fill="#fff"/>
   <g fill="#F7A6C0"><circle cx="138" cy="60" r="4"/><circle cx="146" cy="52" r="3"/><circle cx="20" cy="70" r="3"/></g></svg>`;
+
+setSilentHandler(() => toast(navigator.onLine ? '這一段沒有播出來，請再按一次' : '目前離線，這一段還沒下載過', 3000));
+// 單字發音鈕
+export const sayWordBtn = w => sayBtn(sayKey(w.w, w.r));
