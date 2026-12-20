@@ -1,0 +1,20 @@
+# 新聞代號|標題|出處|網址
+f|台北101 跨年煙火 360 秒|自由財經|https://ec.ltn.com.tw/article/breakingnews/5666885
+p|台北動物園企鵝散步 12/29|ETtoday|https://pets.ettoday.net/news/3289166
+b|味全龍奪下總冠軍|華視新聞|https://news.cts.com.tw/cts/sports/202610/202610263094068.html
+x|新北歡樂耶誕城 11/13–12/27|TVBS|https://news.tvbs.com.tw/travel/4039630
+i|大湖草莓季開跑|華視新聞|https://news.cts.com.tw/cna/local/202612/202612173113051.html
+t|冬至湯圓 4 顆等於一碗飯|自由健康網|https://health.ltn.com.tw/article/breakingnews/5677310
+w|2027 最低工資時薪 205 元|蕃薯藤新聞|https://n.yam.com/Article/20261017644178
+y|2026 台灣代表字「洋」|華視新聞|https://news.cts.com.tw/cts/life/202612/202612103110583.html
+c|入冬首波大陸冷氣團|中央社|https://www.cna.com.tw/news/ahel/202612200011.aspx
+h|高鐵元旦加開 74 班|中央社|https://www.cna.com.tw/news/ahel/202612010056.aspx
+s|2027 元旦曙光，花蓮最早|中天新聞網|https://ctinews.com/news/items/qXWQNPdraR
+l|2027 春節連假 7 天|聯合新聞網|https://udn.com/news/story/7266/9517234
+j|日本人年假最想去台北|Web担当者Forum|https://webtan.impress.co.jp/n/2026/12/15/53753
+v|11 月 60 萬台灣人去日本|日本政府觀光局|https://www.jnto.go.jp/news/press/20261216_monthly%20.html
+m|捷運三鶯線 6/30 通車|新北市政府|https://www.dorts.ntpc.gov.tw/news/indexInfo/xVR2eBJzdJ36
+k|東京日比谷公園的台灣夜市|PR TIMES|https://prtimes.jp/main/html/rd/p/000000405.000049635.html
+u|流感單週 8.8 萬人就診|東森新聞|https://news.ebc.net.tw/news/living/585659
+e|超商咖啡年末優惠|民視新聞網|https://www.ftvnews.com.tw/news/detail/2026C16W0403
+n|東京可能下雪|NHK|https://news.web.nhk/newsweb/na/nd-20261219de94375

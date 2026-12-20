@@ -4,7 +4,7 @@ import { D, KANA_GROUPS } from '../data.js';
 import { level, isLearned, grade, GRADES } from '../srs.js';
 import { speak } from '../tts.js';
 import { esc, pct, todayKey } from '../util.js';
-import { sayWordBtn, wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, modal, toast, petals } from '../ui.js';
+import { sayWordBtn, wordRoma, sentRoma, newsTag, bar, sayBtn, favBtn, bindSay, bindFav, modal, toast, petals } from '../ui.js';
 import { makeQuestions, grammarQs, readingQs, listeningQs } from '../quizgen.js';
 import { available, isDone } from '../stories.js';
 import { passageHTML, bindPassage, runCards, runQuiz, resultHTML, logQuiz } from './runners.js';
@@ -18,7 +18,7 @@ export function learnHub(el) {
   const rDone = D.reading.filter(r => S().practice[r.id]).length, lDone = D.listening.filter(r => S().practice[r.id]).length;
   const sAll = available(), sDone = sAll.filter(s => isDone(s.id)).length;
   const cards = [
-    ['story', '短', '每日短篇', '時事小短文・聽、查、唸', pct(sDone, sAll.length), 'var(--primary)'],
+    ['story', '短', '每日短篇', '台灣時事・聽、查、唸', pct(sDone, sAll.length), 'var(--primary)'],
     ['kana', 'あア', '五十音', '平假名・片假名・濁音・拗音', learnedPct(D.kanaList), 'var(--red)'],
     ['vocab', '語', '單字', `${D.vocabList.length} 個 N5 單字`, learnedPct(D.vocabList), 'var(--fuji)'],
     ['kanji', '漢', '漢字', `${D.kanjiList.length} 個 N5 漢字`, learnedPct(D.kanjiList), '#B98714'],
@@ -94,7 +94,7 @@ export function wordDetail(w) {
   modal(`<div class="row" style="justify-content:space-between"><span class="chip">${esc(w.pos)}</span><span class="row">${sayWordBtn(w)}${favBtn(w.key)}</span></div>
     <div class="center" style="margin:10px 0 4px"><div style="font-size:42px;font-weight:600" lang="ja">${esc(w.w)}</div>${w.w !== w.r ? `<div style="color:var(--primary);font-size:18px" lang="ja">${esc(w.r)}</div>` : ''}${wordRoma(w.r)}<div style="font-size:19px;font-weight:700;margin-top:4px">${esc(w.m)}</div></div>
     ${w.note ? `<div class="notice red" style="margin-top:10px">⚠ ${esc(w.note)}</div>` : ''}
-    ${w.ex ? `<div class="card flat" style="margin-top:12px"><div class="row"><div class="grow"><div lang="ja" style="font-size:16px">${esc(w.ex)}</div>${sentRoma(w.ex)}<div class="small faint">${esc(w.exm)}</div></div>${sayBtn(w.ex)}</div></div>` : ''}
+    ${w.ex ? `<div class="card flat" style="margin-top:12px"><div class="row"><div class="grow"><div lang="ja" style="font-size:16px">${esc(w.ex)}</div>${sentRoma(w.ex)}<div class="small faint">${esc(w.exm)}</div>${newsTag(w.news)}</div>${sayBtn(w.ex)}</div></div>` : ''}
     <div class="small faint" style="margin-top:12px">熟悉度：${['尚未學習', '學習中', '熟悉', '已掌握'][level(w.key)]}${S().srs[w.key] ? `・下次複習 ${S().srs[w.key].due}` : ''}</div>
     <button class="btn ghost block" style="margin-top:14px" data-close>關閉</button>`, { onOpen: m => { bindSay(m); bindFav(m); } });
 }
@@ -197,7 +197,7 @@ export function grammarFlow(el, g, { onDone, onExit, standalone = false }) {
     <div class="pattern-mean">${esc(g.mean)}</div>
     <h2 class="sec">說明</h2><div class="card prose">${g.explain.map(p => `<p>${esc(p)}</p>`).join('')}</div>
     <h2 class="sec">使用情境</h2><div class="card prose"><p>${esc(g.usage)}</p></div>
-    <h2 class="sec">例句</h2><div class="card">${g.ex.map(e => `<div class="ex-line"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div>${sentRoma(e.j)}<div class="z">${esc(e.z)}</div></div>${sayBtn(e.j)}</div>`).join('')}</div>
+    <h2 class="sec">例句</h2><div class="card">${g.ex.map(e => `<div class="ex-line"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div>${sentRoma(e.j)}<div class="z">${esc(e.z)}</div>${newsTag(e.news)}</div>${sayBtn(e.j)}</div>`).join('')}</div>
     <h2 class="sec">常見錯誤</h2><div class="card">${g.mistakes.map(m => `<div class="mistake">${esc(m)}</div>`).join('')}</div>
     <button class="btn block" style="margin-top:20px" data-practice>做練習題（${g.quiz.length} 題）</button>
     ${st ? `<p class="small faint center" style="margin-top:8px">上次評估：${GRADES[st.mastery].label}（${st.date}）</p>` : ''}`;

@@ -21,7 +21,7 @@ export function onboarding(el) {
     if (s === 0) {
       el.innerHTML = `<div class="ob center"><img class="hero-icon" src="icons/icon-512.png" alt="N5 日語學習圖示">
         <h1 lang="ja">ようこそ！</h1><p class="lead">一起用最適合你的節奏，<br>準備 JLPT N5 日本語能力試驗。</p>
-        <div class="card pink" style="text-align:left;margin-top:22px"><p class="small" style="line-height:1.9">✓ 每天一篇時事小短文，可以聽、查、唸<br>✓ 自動安排每天要學的內容<br>✓ 依記憶程度安排複習<br>✓ 錯題筆記、模擬考、弱點分析<br>✓ 紀錄只存在這台裝置，不需註冊</p></div>
+        <div class="card pink" style="text-align:left;margin-top:22px"><p class="small" style="line-height:1.9">✓ 每天一篇台灣時事小短文，可以聽、查、唸<br>✓ 自動安排每天要學的內容<br>✓ 依記憶程度安排複習<br>✓ 錯題筆記、模擬考、弱點分析<br>✓ 紀錄只存在這台裝置，不需註冊</p></div>
         <div class="foot"><button class="btn block" data-next>開始設定</button><label class="btn ghost block" style="cursor:pointer">從備份檔還原<input type="file" accept=".json,application/json" id="restore" hidden></label></div></div>`;
       el.querySelector('#restore').onchange = async e => {
         const f = e.target.files[0]; if (!f) return;

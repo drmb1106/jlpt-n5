@@ -25,8 +25,10 @@ function parse(tok, i) {
   const v = vocab.find(x => x.w === e.b && x.r === br);
   return { w, ...(r !== w ? { r } : {}), ...(e.b !== w ? { b: e.b } : {}), ...(br !== e.b ? { br } : {}), m: e.m, p: e.p, ...(e.n ? { n: e.n } : {}), ...(v ? { v: v.id } : {}) };
 }
-const passages = {};
-const tokens = (ja, i) => ja.trim().split(/\s+/).map(tok => parse(tok, i));
+const passages = {}, plain = {}, zhs = {};
+// 題目用的純文字：去掉讀音和「_」，標點不留前面的空格
+const flat = ja => ja.trim().replace(/\/[^\s_]+/g, '').replace(/_/g, '').replace(/ ([、。！？」】：〜])/g, '$1').replace(/([「【：〜、。]) (?=[^」】])/g, '$1').replace(/^(【.+?】)$/, '$1');
+const tokens = (ja, i) => ja.trim().split(/[\s_]+/).map(tok => parse(tok, i));
 read('data/src/stories.txt').split('\n').forEach((raw, i) => {
   const l = raw.trim(); if (!l || l.startsWith('#')) return;
   if (l.startsWith('@')) {
@@ -40,15 +42,15 @@ read('data/src/stories.txt').split('\n').forEach((raw, i) => {
 // 閱讀練習的文章共用同一份詞典
 read('data/src/reading.txt').split('\n').forEach((raw, i) => {
   const l = raw.trim(); if (!l || l.startsWith('#')) return;
-  if (l.startsWith('@')) { cur = passages[l.slice(1)] = []; return; }
+  if (l.startsWith('@')) { cur = passages[l.slice(1)] = []; plain[l.slice(1)] = cur.text = []; zhs[l.slice(1)] = cur.zh = []; return; }
   const [ja, zh] = l.split('｜'); if (!zh) throw new Error(`reading 第 ${i + 1} 行沒有中文`);
-  cur.push({ zh, t: tokens(ja, i) });
+  cur.push({ zh, t: tokens(ja, i) }); cur.text.push(flat(ja)); cur.zh.push(zh);
 });
 const dates = stories.map(s => s.date); if (new Set(dates).size !== dates.length) bad.push('日期重複');
 if (missing.size || bad.length) { console.error('缺詞：', [...missing].join(' '), '\n問題：\n' + bad.join('\n')); process.exit(1); }
 stories.sort((a, b) => a.date.localeCompare(b.date));
 fs.writeFileSync(new URL('../data/n5/stories.json', import.meta.url), JSON.stringify(stories));
 const rp = new URL('../data/n5/reading.json', import.meta.url), reading = JSON.parse(fs.readFileSync(rp, 'utf8'));
-reading.forEach(r => { if (!passages[r.id]) throw new Error('reading.txt 少了 ' + r.id); r.s = passages[r.id]; });
+reading.forEach(r => { if (!passages[r.id]) throw new Error('reading.txt 少了 ' + r.id); r.s = [...passages[r.id]]; r.text = plain[r.id].join('\n'); r.zh = zhs[r.id].join('\n'); });
 fs.writeFileSync(rp, JSON.stringify(reading));
 console.log(`短篇 ${stories.length} 篇（${stories[0].date}～${stories.at(-1).date}），沒用到的詞：${[...lex.keys()].filter(k => !used.has(k)).join(' ')}`);

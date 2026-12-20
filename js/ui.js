@@ -116,3 +116,6 @@ export const FUJI_SVG = `<svg class="fuji" viewBox="0 0 160 90" aria-hidden="tru
 setSilentHandler(() => toast(navigator.onLine ? '這一段沒有播出來，請再按一次' : '目前離線，這一段還沒下載過', 3000));
 // 單字發音鈕
 export const sayWordBtn = w => sayBtn(sayKey(w.w, w.r));
+
+// 例句下面的「相關新聞」：點了開原始報導
+export const newsTag = code => { const n = D.news?.[code]; return n ? `<a class="news-tag" href="${esc(n.url)}" target="_blank" rel="noopener"><b>新聞</b>${esc(n.t)}</a>` : ''; };

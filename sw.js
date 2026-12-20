@@ -1,10 +1,10 @@
 // 離線快取：App 本體與教材先存起來，沒有網路也能學習
-const VERSION = 'n5-v2.2.0';
+const VERSION = 'n5-v2.3.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/main.js', './js/util.js', './js/store.js', './js/srs.js', './js/tts.js', './js/ui.js', './js/data.js', './js/romaji.js', './js/audio.js', './js/wordcard.js', './js/stories.js', './js/scenes.js', './js/plan.js', './js/quizgen.js',
   './js/views/runners.js', './js/views/home.js', './js/views/session.js', './js/views/learn.js', './js/views/review.js', './js/views/quiz.js', './js/views/me.js', './js/views/onboarding.js', './js/views/story.js',
-  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json', './data/n5/stories.json', './data/n5/readings.json', './data/n5/audio.json',
+  './data/n5/kana.json', './data/n5/vocab.json', './data/n5/kanji.json', './data/n5/grammar.json', './data/n5/reading.json', './data/n5/listening.json', './data/n5/questions.json', './data/n5/daily.json', './data/n5/stories.json', './data/n5/readings.json', './data/n5/audio.json', './data/n5/news.json',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png',
 ];
 const STROKES = 'n5-strokes', AUDIO = 'n5-audio-1';

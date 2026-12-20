@@ -6,7 +6,7 @@ import { speak, stop, sayKey } from '../tts.js';
 import { hasClip, preload } from '../audio.js';
 import { wordsHTML, plain, attachWords, detachWords } from '../wordcard.js';
 import { esc, todayKey, pct } from '../util.js';
-import { romaOn, wordRoma, sentRoma, bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
+import { romaOn, wordRoma, sentRoma, newsTag, bar, sayBtn, favBtn, bindSay, bindFav, ICON, confirmBox, petals } from '../ui.js';
 import { QTYPES } from '../quizgen.js';
 
 const sizeCls = s => s.length <= 2 ? '' : s.length <= 4 ? 'md' : 'sm';
@@ -23,7 +23,7 @@ export function faces(it) {
       <div class="mn">${esc(it.m)}</div><div class="pos"><span class="chip">${esc(it.pos)}</span></div>
       ${it.tip ? `<div class="small muted" style="margin-top:8px">${esc(it.tip)}</div>` : ''}
       ${it.note ? `<div class="warn">⚠ ${esc(it.note)}</div>` : ''}
-      ${it.ex ? `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(it.ex)}</div>${sentRoma(it.ex)}<div class="z">${esc(it.exm)}</div></div>${sayBtn(it.ex)}</div></div>` : ''}`,
+      ${it.ex ? `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(it.ex)}</div>${sentRoma(it.ex)}<div class="z">${esc(it.exm)}</div>${newsTag(it.news)}</div>${sayBtn(it.ex)}</div></div>` : ''}`,
   };
   if (it.type === 'kanji') return {
     front: `<div class="huge" lang="ja">${esc(it.k)}</div>`,
@@ -34,7 +34,7 @@ export function faces(it) {
   return {
     front: `<div class="huge sm" lang="ja">${esc(it.t)}</div><div class="pos"><span class="chip purple">文法</span></div>`,
     back: `<div class="huge sm" lang="ja" style="font-size:26px">${esc(it.t)}</div><div class="mn">${esc(it.mean)}</div>
-      ${it.ex.slice(0, 2).map(e => `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div>${sentRoma(e.j)}<div class="z">${esc(e.z)}</div></div>${sayBtn(e.j)}</div></div>`).join('')}`,
+      ${it.ex.slice(0, 2).map(e => `<div class="ex"><div class="row"><div class="grow"><div class="j" lang="ja">${esc(e.j)}</div>${sentRoma(e.j)}<div class="z">${esc(e.z)}</div>${newsTag(e.news)}</div>${sayBtn(e.j)}</div></div>`).join('')}`,
   };
 }
 

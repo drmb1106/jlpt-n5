@@ -390,3 +390,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 .psg .zh{font-size:14px;color:var(--text-2);margin-top:2px}
 .q-stem .roma,.opt .roma{font-size:13px;line-height:1.5}
 .opt.sel .roma{color:inherit}
+
+/* 例句的相關新聞 */
+.news-tag{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;line-height:1.5;color:var(--text-2);text-decoration:none;text-align:left}
+.news-tag b{flex:none;font-size:11px;font-weight:600;color:var(--primary);border:1px solid currentColor;border-radius:6px;padding:0 5px}
